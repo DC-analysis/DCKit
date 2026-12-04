@@ -7,7 +7,7 @@ from typing import ClassVar
 import warnings
 
 import dclab
-from dclab.features.emodulus.viscosity import KNOWN_MEDIA
+from dclab.features.emodulus.viscosity import SAME_MEDIA
 import numpy as np
 from PyQt6 import QtWidgets
 
@@ -15,6 +15,30 @@ from . import meta_tool
 from .dlg_icheck_ui import Ui_Dialog
 from .dlg_log_ui import Ui_Dialog as Ui_DialogLog
 from .wait_cursor import show_wait_cursor
+
+
+#: Product names of MC-PBS media shown as a hint next to the medium name
+MEDIUM_HINTS = {"0.49% MC-PBS": "CellCarrier",
+                "0.59% MC-PBS": "CellCarrierB"}
+
+
+def medium_to_display(medium):
+    """Return the text shown for a medium in the medium combobox
+
+    The product name is appended to the MC-PBS media as a hint
+    (e.g. "0.49% MC-PBS (CellCarrier)"). Other media (including aliases
+    such as "CellCarrierB" stored in the metadata) are not modified.
+    """
+    hint = MEDIUM_HINTS.get(medium)
+    return f"{medium} ({hint})" if hint else medium
+
+
+def medium_from_display(text):
+    """Inverse of `medium_to_display` (removes the product hint)"""
+    for name, hint in MEDIUM_HINTS.items():
+        if text == f"{name} ({hint})":
+            return name
+    return text
 
 
 class IntegrityCheckDialog(QtWidgets.QDialog):
@@ -94,8 +118,10 @@ class IntegrityCheckDialog(QtWidgets.QDialog):
                 sec = cue.cfg_section
                 key = cue.cfg_key
                 # standard choices we know of
-                if sec == "setup" and key == "medium":
-                    cue.cfg_choices = KNOWN_MEDIA + ["other"]
+                is_medium = sec == "setup" and key == "medium"
+                if is_medium:
+                    # only offer the names preferred by dclab (no aliases)
+                    cue.cfg_choices = list(SAME_MEDIA) + ["other"]
                 lab = QtWidgets.QLabel(f"[{sec}]: {key}")
                 lab.setToolTip(dclab.dfn.get_config_value_descr(sec, key))
                 if cue.level == "violation":
@@ -148,11 +174,16 @@ class IntegrityCheckDialog(QtWidgets.QDialog):
                     line_edit = wid.lineEdit()
                     if line_edit is not None:
                         line_edit.setPlaceholderText("Please select")
+                    value = self.get_metadata_value(sec, key)
                     for item in cue.cfg_choices:
                         # Text comboboxes have no "data", because they
                         # are editable and the UI user cannot set any data.
+                        if is_medium:
+                            item = medium_to_display(item)
                         wid.addItem(item)
-                    wid.setCurrentText(self.get_metadata_value(sec, key))
+                    if is_medium:
+                        value = medium_to_display(value)
+                    wid.setCurrentText(value)
                 if cue.category == "metadata missing":
                     self.ui.gridLayout_missing.addWidget(wid, miss_count, 1)
                     miss_count += 1
@@ -289,7 +320,9 @@ class IntegrityCheckDialog(QtWidgets.QDialog):
                         assert value_a is None, "sanity check"
                         text_a = wid.currentText()
                         if text_a:
-                            value = wid.currentText()
+                            value = text_a
+                            if sec == "setup" and key == "medium":
+                                value = medium_from_display(value)
                         else:
                             # no text in combobox means no data
                             value = None
