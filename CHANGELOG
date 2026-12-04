@@ -11,6 +11,8 @@
  - ci: remove the FFmpeg setup steps for macOS (imageio-ffmpeg ships
    arm64 binaries; the setup action failed)
  - ref: lint with ruff and check types with pyright (also in CI)
+ - tests: test the main window dialogs, the exception hook, the
+   preferences, and the metadata functions for .tdms data
 0.17.7
  - fix: invalid properties used in .ui files
  - ref: migrate from pkg_resources to importlib.resources

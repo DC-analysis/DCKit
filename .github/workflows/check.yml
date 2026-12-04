@@ -36,7 +36,7 @@ jobs:
       run: |
         # prerequisites
         python -m pip install --upgrade pip wheel
-        python -m pip install coverage flake8 pytest pytest-qt ruff pyright==1.1.414
+        python -m pip install coverage flake8 pytest pytest-qt ruff pyright
         # install dependencies
         pip install .
         # show installed packages
