@@ -2,7 +2,7 @@
 import dclab
 import h5py
 import numpy as np
-from PyQt5.QtWidgets import QFileDialog, QDialog, QMessageBox, QInputDialog
+from PyQt6.QtWidgets import QFileDialog, QDialog, QMessageBox, QInputDialog
 
 from dckit.main import DCKit
 
@@ -30,8 +30,10 @@ def test_task_compress(qtbot, monkeypatch):
     path_out = path.with_name("compressed")
     path_out.mkdir()
     # Monkeypatch
-    monkeypatch.setattr(QDialog, "exec_", lambda *args: QMessageBox.Ok)
-    monkeypatch.setattr(QMessageBox, "exec_", lambda *args: QMessageBox.Ok)
+    monkeypatch.setattr(QDialog, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
     monkeypatch.setattr(QFileDialog, "getExistingDirectory",
                         lambda *args: str(path_out))
 
@@ -57,8 +59,10 @@ def test_task_compress_and_repack_strip_issue19(qtbot, monkeypatch):
     path_out = path.with_name("compressed")
     path_out.mkdir()
     # Monkeypatch
-    monkeypatch.setattr(QDialog, "exec_", lambda *args: QMessageBox.Ok)
-    monkeypatch.setattr(QMessageBox, "exec_", lambda *args: QMessageBox.Ok)
+    monkeypatch.setattr(QDialog, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
     monkeypatch.setattr(QFileDialog, "getExistingDirectory",
                         lambda *args: str(path_out))
 
@@ -83,8 +87,10 @@ def test_task_join(qtbot, monkeypatch):
     path = retrieve_data("rtdc_data_hdf5_rtfdc.zip")
     path_out = path.with_name("out.rtdc")
     # Monkeypatch
-    monkeypatch.setattr(QDialog, "exec_", lambda *args: QDialog.Accepted)
-    monkeypatch.setattr(QMessageBox, "exec_", lambda *args: QMessageBox.Ok)
+    monkeypatch.setattr(QDialog, "exec",
+                        lambda *args: QDialog.DialogCode.Accepted)
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
     monkeypatch.setattr(QFileDialog, "getSaveFileName",
                         lambda *args: (str(path_out), None))
 
@@ -98,7 +104,8 @@ def test_task_join(qtbot, monkeypatch):
 
 def test_task_metadata_sample(qtbot, monkeypatch):
     # Monkeypatch message box to always return OK
-    monkeypatch.setattr(QMessageBox, "exec_", lambda *args: QMessageBox.Ok)
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
     mw = DCKit()
     qtbot.addWidget(mw)
     path = retrieve_data("rtdc_data_hdf5_rtfdc.zip")
@@ -114,12 +121,14 @@ def test_task_split_trace(qtbot, monkeypatch):
     path_out = path.parent / "split"
     path_out.mkdir()
     # Monkeypatch
-    monkeypatch.setattr(QDialog, "exec_", lambda *args: QMessageBox.Ok)
-    monkeypatch.setattr(QMessageBox, "exec_", lambda *args: QMessageBox.Ok)
+    monkeypatch.setattr(QDialog, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
     monkeypatch.setattr(QFileDialog, "getExistingDirectory",
                         lambda *args: str(path_out))
     monkeypatch.setattr(QInputDialog, "getInt",
-                        lambda *args: [3, QMessageBox.Ok])
+                        lambda *args: [3, QMessageBox.StandardButton.Ok])
     # Initialize
     mw = DCKit()
     qtbot.addWidget(mw)
@@ -141,7 +150,8 @@ def test_task_tdms2rtdc(qtbot, monkeypatch):
     path_out = path.with_name("converted")
     path_out.mkdir()
     # Monkeypatch message box to always return OK
-    monkeypatch.setattr(QMessageBox, "exec_", lambda *args: QMessageBox.Ok)
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
     monkeypatch.setattr(QFileDialog, "getExistingDirectory",
                         lambda *args: str(path_out))
     mw = DCKit()
@@ -178,7 +188,8 @@ def test_task_tdms2rtdc_bad_online_contour_no_absdiff(qtbot, monkeypatch):
     path_out = path.with_name("converted")
     path_out.mkdir()
     # Monkeypatch message box to always return OK
-    monkeypatch.setattr(QMessageBox, "exec_", lambda *args: QMessageBox.Ok)
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
     monkeypatch.setattr(QFileDialog, "getExistingDirectory",
                         lambda *args: str(path_out))
     mw = DCKit()

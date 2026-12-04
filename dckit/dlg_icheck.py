@@ -10,7 +10,7 @@ import warnings
 import dclab
 from dclab.features.emodulus.viscosity import KNOWN_MEDIA
 import numpy as np
-from PyQt5 import uic, QtWidgets
+from PyQt6 import uic, QtWidgets
 
 from . import meta_tool
 from .wait_cursor import show_wait_cursor
@@ -264,7 +264,7 @@ class IntegrityCheckDialog(QtWidgets.QDialog):
         logs = meta_tool.get_rtdc_logs(self.path)
         text = "\n".join(logs[log])
         dlg.plainTextEdit.setPlainText(text)
-        dlg.exec_()
+        dlg.exec()
 
     def save_current_metadata(self):
         for sec in self.user_widgets:

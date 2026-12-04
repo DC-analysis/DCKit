@@ -2,7 +2,7 @@ import importlib.resources
 
 import dclab
 from dclab.rtdc_dataset import feat_temp
-from PyQt5 import uic, QtCore, QtWidgets
+from PyQt6 import uic, QtCore, QtWidgets
 
 from . import dlg_icheck
 
@@ -37,14 +37,15 @@ class Preferences(QtWidgets.QDialog):
         self.pushButton_remove_features.clicked.connect(self.on_feature_rm)
         # dialog
         self.btn_apply = self.buttonBox.button(
-            QtWidgets.QDialogButtonBox.Apply)
+            QtWidgets.QDialogButtonBox.StandardButton.Apply)
         self.btn_apply.clicked.connect(self.on_settings_apply)
         self.btn_cancel = self.buttonBox.button(
-            QtWidgets.QDialogButtonBox.Cancel)
-        self.btn_ok = self.buttonBox.button(QtWidgets.QDialogButtonBox.Ok)
+            QtWidgets.QDialogButtonBox.StandardButton.Cancel)
+        self.btn_ok = self.buttonBox.button(
+            QtWidgets.QDialogButtonBox.StandardButton.Ok)
         self.btn_ok.clicked.connect(self.on_settings_apply)
         self.btn_restore = self.buttonBox.button(
-            QtWidgets.QDialogButtonBox.RestoreDefaults)
+            QtWidgets.QDialogButtonBox.StandardButton.RestoreDefaults)
         self.btn_restore.clicked.connect(self.on_settings_restore)
 
     @QtCore.pyqtSlot()
@@ -69,7 +70,7 @@ class Preferences(QtWidgets.QDialog):
                     f"Is '{feat}' a scalar feature (one scalar value per "
                     + "event as e.g. for deformation)?"
                 )
-                scalar = reply == QtWidgets.QMessageBox.Yes
+                scalar = reply == QtWidgets.QMessageBox.StandardButton.Yes
             feat = feat.strip()
             item = QtWidgets.QListWidgetItem(
                 f"{feat} " + ("(scalar)" if scalar else "(non-scalar)"),

@@ -16,7 +16,7 @@ import imageio
 import imageio_ffmpeg
 import nptdms
 import numpy
-from PyQt5 import uic, QtCore, QtWidgets
+from PyQt6 import uic, QtCore, QtGui, QtWidgets
 
 from . import dlg_icheck
 from .dlg_icheck import IntegrityCheckDialog
@@ -48,10 +48,9 @@ class DCKit(QtWidgets.QMainWindow):
         QtCore.QCoreApplication.setOrganizationName("DC-Analysis")
         QtCore.QCoreApplication.setOrganizationDomain("dc-cosmos.org")
         QtCore.QCoreApplication.setApplicationName("DCKit")
-        QtCore.QSettings.setDefaultFormat(QtCore.QSettings.IniFormat)
+        QtCore.QSettings.setDefaultFormat(QtCore.QSettings.Format.IniFormat)
         #: DCKit settings
         self.settings = QtCore.QSettings()
-        self.settings.setIniCodec("utf-8")
         # reload temporary features
         preferences.register_temporary_features()
         # Disable native menubar (e.g. on Mac)
@@ -82,7 +81,7 @@ class DCKit(QtWidgets.QMainWindow):
         if "--version" in sys.argv:
             print(version)
             QtWidgets.QApplication.processEvents(
-                QtCore.QEventLoop.AllEvents, 300)
+                QtCore.QEventLoop.ProcessEventsFlag.AllEvents, 300)
             sys.exit(0)
         # check update after version printing (QThread: Destroyed error)
         do_update = int(self.settings.value("check for updates", 1))
@@ -136,20 +135,20 @@ class DCKit(QtWidgets.QMainWindow):
                     item = QtWidgets.QTableWidgetItem("{}".format(val))
                     if key == "sample":
                         # allow editing sample name
-                        item.setFlags(QtCore.Qt.ItemIsEnabled
-                                      | QtCore.Qt.ItemIsEditable)
+                        item.setFlags(QtCore.Qt.ItemFlag.ItemIsEnabled
+                                      | QtCore.Qt.ItemFlag.ItemIsEditable)
                     elif key == "path":
                         item.setText(pathlib.Path(val).name)
                         item.setToolTip(str(val))
-                        item.setFlags(QtCore.Qt.ItemIsEnabled)
+                        item.setFlags(QtCore.Qt.ItemFlag.ItemIsEnabled)
                     elif key == "flow rate":
                         if info["chip region"][1] == "channel":
                             item.setText("{:.5f}".format(val))
                         else:
                             item.setText("reservoir")
-                        item.setFlags(QtCore.Qt.ItemIsEnabled)
+                        item.setFlags(QtCore.Qt.ItemFlag.ItemIsEnabled)
                     else:
-                        item.setFlags(QtCore.Qt.ItemIsEnabled)
+                        item.setFlags(QtCore.Qt.ItemFlag.ItemIsEnabled)
                     self.tableWidget.setItem(row, col, item)
         if datas:
             # set header widths
@@ -247,12 +246,13 @@ class DCKit(QtWidgets.QMainWindow):
 
             ghrepo = "DC-analysis/DCKit"
 
-            QtCore.QMetaObject.invokeMethod(self._update_worker,
-                                            'processUpdate',
-                                            QtCore.Qt.QueuedConnection,
-                                            QtCore.Q_ARG(str, version),
-                                            QtCore.Q_ARG(str, ghrepo),
-                                            )
+            QtCore.QMetaObject.invokeMethod(
+                self._update_worker,
+                'processUpdate',
+                QtCore.Qt.ConnectionType.QueuedConnection,
+                QtCore.Q_ARG(str, version),
+                QtCore.Q_ARG(str, ghrepo),
+            )
 
     @QtCore.pyqtSlot(dict)
     def on_action_check_update_finished(self, mdict):
@@ -267,7 +267,7 @@ class DCKit(QtWidgets.QMainWindow):
         dlb = mdict["binary url"]
         msg = QtWidgets.QMessageBox()
         msg.setWindowTitle("DCKit {} available!".format(ver))
-        msg.setTextFormat(QtCore.Qt.RichText)
+        msg.setTextFormat(QtCore.Qt.TextFormat.RichText)
         text = "You can install DCKit {} ".format(ver)
         if dlb is not None:
             text += 'from a <a href="{}">direct download</a>. '.format(dlb)
@@ -275,7 +275,7 @@ class DCKit(QtWidgets.QMainWindow):
             text += 'by running `pip install --upgrade dckit`. '
         text += 'Visit the <a href="{}">official release page</a>!'.format(web)
         msg.setText(text)
-        msg.exec_()
+        msg.exec()
 
     @QtCore.pyqtSlot()
     def on_action_clear_measurements(self):
@@ -310,7 +310,8 @@ class DCKit(QtWidgets.QMainWindow):
         sw_text += f"- hdf5plugin {hdf5plugin.version}\n"
         for lib in libs:
             sw_text += f"- {lib.__name__} {lib.__version__}\n"
-        sw_text += f"- PyQt5 {QtCore.QT_VERSION_STR}\n"
+        sw_text += f"- PyQt6 {QtCore.PYQT_VERSION_STR} "\
+                   f"(Qt {QtCore.QT_VERSION_STR})\n"
         if hasattr(sys, 'frozen'):
             sw_text += "\nThis executable has been created using PyInstaller."
         QtWidgets.QMessageBox.information(self, "Software", sw_text)
@@ -335,7 +336,7 @@ class DCKit(QtWidgets.QMainWindow):
         if skip_ui:
             dlg.done(True)
         else:
-            dlg.exec_()
+            dlg.exec()
         button.setText(dlg.state)
         colors = {"failed": "#A50000",
                   "tolerable": "#7A6500",
@@ -353,8 +354,8 @@ class DCKit(QtWidgets.QMainWindow):
             with importlib.resources.as_file(ref) as path_ui:
                 uic.loadUi(path_ui, dlg)
 
-            ret = dlg.exec_()
-            if ret == QtWidgets.QDialog.Rejected:
+            ret = dlg.exec()
+            if ret == QtWidgets.QDialog.DialogCode.Rejected:
                 self.checkBox_repack.setChecked(False)
                 self.pushButton_metadata.setEnabled(True)
             else:
@@ -446,8 +447,8 @@ class DCKit(QtWidgets.QMainWindow):
             uic.loadUi(path_ui, dlg)
 
         dlg.lineEdit.setText(self.get_metadata(0)["experiment"]["sample"])
-        ret = dlg.exec_()
-        if ret == QtWidgets.QDialog.Accepted:
+        ret = dlg.exec()
+        if ret == QtWidgets.QDialog.DialogCode.Accepted:
             sample = dlg.lineEdit.text()
             metadata = {"experiment": {"run index": 1,
                                        "sample": sample}}
@@ -472,15 +473,15 @@ class DCKit(QtWidgets.QMainWindow):
                     # repack if checked
                     self.repack(po)
                     # display message
-                    msg.setIcon(QtWidgets.QMessageBox.Information)
+                    msg.setIcon(QtWidgets.QMessageBox.Icon.Information)
                     msg.setText(f"Successfully joined {len(pi)} datasets!")
                     msg.setWindowTitle("Success")
                     msg.setDetailedText("\n".join([str(pp) for pp in pi]))
                 else:
-                    msg.setIcon(QtWidgets.QMessageBox.Warning)
+                    msg.setIcon(QtWidgets.QMessageBox.Icon.Warning)
                     msg.setText("Nothing to do!")
                     msg.setWindowTitle("Warning")
-                msg.exec_()
+                msg.exec()
 
     @QtCore.pyqtSlot()
     def on_task_metadata(self):
@@ -740,14 +741,14 @@ def excepthook(etype, value, trace):
 
     errorbox = QtWidgets.QMessageBox()
     errorbox.addButton(QtWidgets.QPushButton('Close'),
-                       QtWidgets.QMessageBox.YesRole)
-    errorbox.addButton(QtWidgets.QPushButton(
-        'Copy text && Close'), QtWidgets.QMessageBox.NoRole)
+                       QtWidgets.QMessageBox.ButtonRole.YesRole)
+    btn_copy = QtWidgets.QPushButton('Copy text && Close')
+    errorbox.addButton(btn_copy, QtWidgets.QMessageBox.ButtonRole.NoRole)
     errorbox.setText(exception)
-    ret = errorbox.exec_()
-    if ret == 1:
+    errorbox.exec()
+    if errorbox.clickedButton() is btn_copy:
         cb = QtWidgets.QApplication.clipboard()
-        cb.clear(mode=cb.Clipboard)
+        cb.clear(mode=QtGui.QClipboard.Mode.Clipboard)
         cb.setText(exception)
 
 

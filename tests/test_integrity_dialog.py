@@ -3,7 +3,7 @@ import pathlib
 import dclab
 import h5py
 import pytest
-from PyQt5.QtWidgets import QFileDialog, QMessageBox
+from PyQt6.QtWidgets import QFileDialog, QMessageBox
 
 from dckit.main import DCKit
 from dckit.dlg_icheck import IntegrityCheckDialog
@@ -43,7 +43,8 @@ def test_integrity_shapein_issue3(qtbot, monkeypatch):
     # Proceed with loading
     path_out = pathlib.Path(h5path_m).parent
     # Monkeypatch message box to always return OK
-    monkeypatch.setattr(QMessageBox, "exec_", lambda *args: QMessageBox.Ok)
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
     monkeypatch.setattr(QFileDialog, "getExistingDirectory",
                         lambda *args: str(path_out))
     mw = DCKit()
@@ -95,7 +96,8 @@ def test_integrity_shapein_issue3_control(qtbot, monkeypatch):
     # Proceed with loading
     path_out = pathlib.Path(h5path_m).parent
     # Monkeypatch message box to always return OK
-    monkeypatch.setattr(QMessageBox, "exec_", lambda *args: QMessageBox.Ok)
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
     monkeypatch.setattr(QFileDialog, "getExistingDirectory",
                         lambda *args: str(path_out))
     mw = DCKit()
@@ -137,7 +139,8 @@ def test_integrity_shapein_issue3_control_2(qtbot, monkeypatch):
     # Proceed with loading
     path_out = pathlib.Path(h5path_m).parent
     # Monkeypatch message box to always return OK
-    monkeypatch.setattr(QMessageBox, "exec_", lambda *args: QMessageBox.Ok)
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
     monkeypatch.setattr(QFileDialog, "getExistingDirectory",
                         lambda *args: str(path_out))
     mw = DCKit()
@@ -172,7 +175,8 @@ def test_integrity_with_medium(qtbot, monkeypatch):
     path = retrieve_data("rtdc_data_traces_video.zip")
     path_out = pathlib.Path(path).parent
     # Monkeypatch message box to always return OK
-    monkeypatch.setattr(QMessageBox, "exec_", lambda *args: QMessageBox.Ok)
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
     monkeypatch.setattr(QFileDialog, "getExistingDirectory",
                         lambda *args: str(path_out))
     mw = DCKit()
@@ -213,7 +217,8 @@ def test_integrity_with_medium_remove(qtbot, monkeypatch):
     path = retrieve_data("rtdc_data_traces_video.zip")
     path_out = pathlib.Path(path).parent
     # Monkeypatch message box to always return OK
-    monkeypatch.setattr(QMessageBox, "exec_", lambda *args: QMessageBox.Ok)
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
     monkeypatch.setattr(QFileDialog, "getExistingDirectory",
                         lambda *args: str(path_out))
     mw = DCKit()
@@ -254,7 +259,8 @@ def test_online_contour_no_absdiff(qtbot, monkeypatch, with_online_contour):
     path_out = path.with_name("converted")
     path_out.mkdir()
     # Monkeypatch message box to always return OK
-    monkeypatch.setattr(QMessageBox, "exec_", lambda *args: QMessageBox.Ok)
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
     monkeypatch.setattr(QFileDialog, "getExistingDirectory",
                         lambda *args: str(path_out))
     mw = DCKit()
@@ -303,7 +309,8 @@ def test_online_contour_no_absdiff_remove(qtbot, monkeypatch,
     path_out = path.with_name("converted")
     path_out.mkdir()
     # Monkeypatch message box to always return OK
-    monkeypatch.setattr(QMessageBox, "exec_", lambda *args: QMessageBox.Ok)
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
     monkeypatch.setattr(QFileDialog, "getExistingDirectory",
                         lambda *args: str(path_out))
     mw = DCKit()
