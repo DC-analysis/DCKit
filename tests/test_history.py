@@ -53,6 +53,6 @@ def test_unicode():
 if __name__ == "__main__":
     # Run all tests
     _loc = locals()
-    for _key in sorted(list(_loc.keys())):
-        if _key.startswith("test_") and hasattr(_loc[_key], "__call__"):
+    for _key in sorted(_loc.keys()):
+        if _key.startswith("test_") and callable(_loc[_key]):
             _loc[_key]()

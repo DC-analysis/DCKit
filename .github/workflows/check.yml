@@ -36,7 +36,7 @@ jobs:
       run: |
         # prerequisites
         python -m pip install --upgrade pip wheel
-        python -m pip install coverage flake8 pytest pytest-qt
+        python -m pip install coverage flake8 pytest pytest-qt ruff pyright==1.1.414
         # install dependencies
         pip install .
         # show installed packages
@@ -53,6 +53,12 @@ jobs:
     - name: Lint with flake8
       run: |
         flake8 --exclude _version.py .
+    - name: Lint with ruff
+      run: |
+        ruff check .
+    - name: Check types with pyright
+      run: |
+        pyright
     - name: Upload coverage to Codecov
       uses: codecov/codecov-action@v4
     - name: Create app and check if it runs (macOS)

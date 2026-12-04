@@ -3,9 +3,11 @@ import pathlib
 import signal
 import sys
 import traceback
+from typing import cast
 import warnings
 
 import dclab
+from dclab import cli
 from dclab.cli import repack
 from dclab.cli import common
 
@@ -33,7 +35,7 @@ from ._version import version
 
 class DCKit(QtWidgets.QMainWindow):
     def __init__(self):
-        super(DCKit, self).__init__()
+        super().__init__()
         self.ui = Ui_MainWindow()
         self.ui.setupUi(self)
 
@@ -113,9 +115,9 @@ class DCKit(QtWidgets.QMainWindow):
                         "chip region": (None, meta_tool.get_chip_region(path)),
                         }
             except BaseException:
-                warnings.warn("Could not append dataset {} ".format(path)
-                              + "(traceback follows)!\n"
-                              + "{}".format(traceback.format_exc()))
+                warnings.warn(f"Could not append dataset {path} "
+                              "(traceback follows)!\n"
+                              f"{traceback.format_exc()}")
                 # stop doing anything
                 continue
             self.pathlist.append(pathlib.Path(path))
@@ -137,7 +139,7 @@ class DCKit(QtWidgets.QMainWindow):
                     self.integrity_buttons[info["DCKit-id"][1]] = btn
                 else:
                     # text
-                    item = QtWidgets.QTableWidgetItem("{}".format(val))
+                    item = QtWidgets.QTableWidgetItem(f"{val}")
                     if key == "sample":
                         # allow editing sample name
                         item.setFlags(QtCore.Qt.ItemFlag.ItemIsEnabled
@@ -148,7 +150,7 @@ class DCKit(QtWidgets.QMainWindow):
                         item.setFlags(QtCore.Qt.ItemFlag.ItemIsEnabled)
                     elif key == "flow rate":
                         if info["chip region"][1] == "channel":
-                            item.setText("{:.5f}".format(val))
+                            item.setText(f"{val:.5f}")
                         else:
                             item.setText("reservoir")
                         item.setFlags(QtCore.Qt.ItemFlag.ItemIsEnabled)
@@ -157,6 +159,7 @@ class DCKit(QtWidgets.QMainWindow):
                     self.ui.tableWidget.setItem(row, col, item)
         if datas:
             # set header widths
+            info = datas[-1]
             self.ui.tableWidget.setColumnWidth(info["DCKit-id"][0], 10)
             self.ui.tableWidget.setColumnWidth(info["integrity"][0], 100)
             self.ui.tableWidget.setColumnWidth(info["path"][0], 180)
@@ -188,7 +191,7 @@ class DCKit(QtWidgets.QMainWindow):
         path = self.get_path(row)
         metadata = IntegrityCheckDialog.metadata_from_path(path)
         # update sample name
-        newname = self.ui.tableWidget.item(row, 3).text()
+        newname = self.get_table_text(row, 3)
         if "experiment" not in metadata:
             metadata["experiment"] = {}
         metadata["experiment"]["sample"] = newname
@@ -199,9 +202,20 @@ class DCKit(QtWidgets.QMainWindow):
 
         This is necessary, because the user can sort columns
         """
-        path_index = int(self.ui.tableWidget.item(row, 0).text())
+        path_index = int(self.get_table_text(row, 0))
         path = self.pathlist[path_index]
         return path
+
+    def get_table_item(self, row, column):
+        """Return the table item at a given row and column"""
+        item = self.ui.tableWidget.item(row, column)
+        if item is None:
+            raise IndexError(f"No table item at row {row}, column {column}")
+        return item
+
+    def get_table_text(self, row, column):
+        """Return the text of the table item at a given row and column"""
+        return self.get_table_item(row, column).text()
 
     @QtCore.pyqtSlot()
     def on_action_add_folder(self):
@@ -213,7 +227,7 @@ class DCKit(QtWidgets.QMainWindow):
         # find RT-DC data
         pathlist = meta_tool.find_data(path)
         if not pathlist:
-            raise ValueError("No RT-DC data found in {}!".format(path))
+            raise ValueError(f"No RT-DC data found in {path}!")
         # add to list
         self.append_paths(pathlist)
 
@@ -223,9 +237,9 @@ class DCKit(QtWidgets.QMainWindow):
         # show a dialog for adding multiple single files (.tdms and .rtdc)
         pathlist, _ = QtWidgets.QFileDialog.getOpenFileNames(
             self,
-            'Select RT-DC data',
-            '',
-            'RT-DC data (*.tdms *.rtdc)')
+            "Select RT-DC data",
+            "",
+            "RT-DC data (*.tdms *.rtdc)")
         if pathlist:
             # add to list
             self.append_paths(pathlist)
@@ -233,8 +247,8 @@ class DCKit(QtWidgets.QMainWindow):
     @QtCore.pyqtSlot()
     def on_action_about(self):
         about_text = "DCKit is a tool for managing RT-DC data.\n\n" \
-            + "Author: Paul Müller\n" \
-            + "Code: https://github.com/DC-analysis/DCKit\n"
+             "Author: Paul Müller\n" \
+             "Code: https://github.com/DC-analysis/DCKit\n"
         QtWidgets.QMessageBox.about(self, f"DCKit {version}", about_text)
 
     @QtCore.pyqtSlot(bool)
@@ -253,7 +267,7 @@ class DCKit(QtWidgets.QMainWindow):
 
             QtCore.QMetaObject.invokeMethod(
                 self._update_worker,
-                'processUpdate',
+                "processUpdate",
                 QtCore.Qt.ConnectionType.QueuedConnection,
                 QtCore.Q_ARG(str, version),
                 QtCore.Q_ARG(str, ghrepo),
@@ -262,8 +276,9 @@ class DCKit(QtWidgets.QMainWindow):
     @QtCore.pyqtSlot(dict)
     def on_action_check_update_finished(self, mdict):
         # cleanup
-        self._update_thread.quit()
-        self._update_thread.wait()
+        if self._update_thread is not None:
+            self._update_thread.quit()
+            self._update_thread.wait()
         self._update_worker = None
         self._update_thread = None
         # display message box
@@ -271,14 +286,14 @@ class DCKit(QtWidgets.QMainWindow):
         web = mdict["releases url"]
         dlb = mdict["binary url"]
         msg = QtWidgets.QMessageBox()
-        msg.setWindowTitle("DCKit {} available!".format(ver))
+        msg.setWindowTitle(f"DCKit {ver} available!")
         msg.setTextFormat(QtCore.Qt.TextFormat.RichText)
-        text = "You can install DCKit {} ".format(ver)
+        text = f"You can install DCKit {ver} "
         if dlb is not None:
-            text += 'from a <a href="{}">direct download</a>. '.format(dlb)
+            text += f'from a <a href="{dlb}">direct download</a>. '
         else:
-            text += 'by running `pip install --upgrade dckit`. '
-        text += 'Visit the <a href="{}">official release page</a>!'.format(web)
+            text += "by running `pip install --upgrade dckit`. "
+        text += f'Visit the <a href="{web}">official release page</a>!'
         msg.setText(text)
         msg.exec()
 
@@ -317,14 +332,14 @@ class DCKit(QtWidgets.QMainWindow):
             sw_text += f"- {lib.__name__} {lib.__version__}\n"
         sw_text += f"- PyQt6 {QtCore.PYQT_VERSION_STR} "\
                    f"(Qt {QtCore.QT_VERSION_STR})\n"
-        if hasattr(sys, 'frozen'):
+        if hasattr(sys, "frozen"):
             sw_text += "\nThis executable has been created using PyInstaller."
         QtWidgets.QMessageBox.information(self, "Software", sw_text)
 
     @QtCore.pyqtSlot()
-    def on_integrity_check(self, button=None):
+    def on_integrity_check(self, button: QtWidgets.QToolButton | None = None):
         if button is None:
-            button = self.sender()
+            button = cast(QtWidgets.QToolButton, self.sender())
             skip_ui = False
         else:
             skip_ui = True
@@ -333,7 +348,7 @@ class DCKit(QtWidgets.QMainWindow):
             if button is self.integrity_buttons[did]:
                 break
         else:
-            raise ValueError("Could not find button {}".format(button))
+            raise ValueError(f"Could not find button {button}")
         # get path
         path = self.pathlist[did]
         with ShowWaitCursor():
@@ -346,7 +361,7 @@ class DCKit(QtWidgets.QMainWindow):
         colors = {"failed": "#A50000",
                   "tolerable": "#7A6500",
                   "passed": "#007A04"}
-        button.setStyleSheet("color: {}".format(colors[dlg.state]))
+        button.setStyleSheet(f"color: {colors[dlg.state]}")
 
     @QtCore.pyqtSlot()
     def on_repack(self):
@@ -374,7 +389,7 @@ class DCKit(QtWidgets.QMainWindow):
             row = self.ui.tableWidget.currentRow()
             path = self.get_path(row)
             sample = meta_tool.get_sample_name(path)
-            self.ui.tableWidget.item(row, 3).setText(sample)
+            self.get_table_item(row, 3).setText(sample)
 
     @QtCore.pyqtSlot()
     def on_task_compress(self):
@@ -397,7 +412,7 @@ class DCKit(QtWidgets.QMainWindow):
                         task_dict = {
                             "name": "compress HDF5 data",
                         }
-                        dclab.cli.compress(path_in=path, path_out=prtdc)
+                        cli.compress(path_in=path, path_out=prtdc)
                         append_execution_log(prtdc, task_dict)
                         task_dict_meta = self.write_metadata(prtdc, metadata)
                         if task_dict_meta:
@@ -405,7 +420,7 @@ class DCKit(QtWidgets.QMainWindow):
                         # write any warnings to separate log files
                         extract_warning_logs(prtdc)
                         # update list for UI
-                        details.append("{} -> {}".format(path, prtdc))
+                        details.append(f"{path} -> {prtdc}")
                         paths_compressed.append(prtdc)
                         # repack if checked
                         # (we still did the compression in case dclab needed
@@ -454,10 +469,10 @@ class DCKit(QtWidgets.QMainWindow):
             metadata = {"experiment": {"run index": 1,
                                        "sample": sample}}
             po, _ = QtWidgets.QFileDialog.getSaveFileName(
-                self, 'Output path', '', 'RT-DC files (*.rtdc)')
+                self, "Output path", "", "RT-DC files (*.rtdc)")
             if po:
                 po = pathlib.Path(po)
-                if not po.suffix == ".rtdc":
+                if po.suffix != ".rtdc":
                     po = po.parent / (po.name + ".rtdc")
                 pi = []
                 for row in range(self.ui.tableWidget.rowCount()):
@@ -466,9 +481,9 @@ class DCKit(QtWidgets.QMainWindow):
                 msg = QtWidgets.QMessageBox()
                 if pi:
                     with ShowWaitCursor():
-                        dclab.cli.join(path_out=po,
-                                       paths_in=pi,
-                                       metadata=metadata)
+                        cli.join(path_out=po,
+                                 paths_in=pi,
+                                 metadata=metadata)
                     # write any warnings to separate log files
                     extract_warning_logs(po)
                     # repack if checked
@@ -502,7 +517,7 @@ class DCKit(QtWidgets.QMainWindow):
                     if task_dict_meta:
                         append_execution_log(path, task_dict_meta)
                         # update list for UI
-                        details.append("{}: update metadata".format(path))
+                        details.append(f"{path}: update metadata")
                         # remove item from check cache
                         if path in IntegrityCheckDialog.user_metadata:
                             IntegrityCheckDialog.user_metadata.pop(path)
@@ -512,8 +527,8 @@ class DCKit(QtWidgets.QMainWindow):
             message_box.ignored(
                 message=f"{len(invalid)} files were ignored (no .rtdc data).",
                 info="Changing the metadata for .tdms files is "
-                     + "not supported! Please convert the files to "
-                     + "the .rtdc file format.",
+                     "not supported! Please convert the files to "
+                     "the .rtdc file format.",
                 details="Affected files are:\n"
                         + "\n\n".join([str(p) for p in invalid]))
 
@@ -525,10 +540,10 @@ class DCKit(QtWidgets.QMainWindow):
         elif not invalid:
             message_box.nothing_todo(
                 message="Nothing to update! You did not edit any metadata in "
-                        + "the 'Sample' column or via the integrity check or "
-                        + "you are attempting to update .tdms data (which "
-                        + "is not supported - use 'Convert .tdms to .rtdc' "
-                        + "instead).")
+                        "the 'Sample' column or via the integrity check or "
+                        "you are attempting to update .tdms data (which "
+                        "is not supported - use 'Convert .tdms to .rtdc' "
+                        "instead).")
 
     @QtCore.pyqtSlot()
     def on_task_split(self):
@@ -545,12 +560,12 @@ class DCKit(QtWidgets.QMainWindow):
                 with ShowWaitCursor():
                     pout = pathlib.Path(pout)
                     task_dict = {
-                        "name": "split every {} events".format(split_events),
+                        "name": f"split every {split_events} events",
                     }
                     for row in range(self.ui.tableWidget.rowCount()):
                         path = self.get_path(row)
                         try:
-                            psplit = dclab.cli.split(
+                            psplit = cli.split(
                                 path_in=path,
                                 path_out=pout,
                                 split_events=split_events,
@@ -564,12 +579,12 @@ class DCKit(QtWidgets.QMainWindow):
                             for pp in pout.glob(path.stem+"_*"):
                                 pp.unlink()
                         else:
-                            for pp in psplit:
+                            for pp in psplit or []:
                                 append_execution_log(pp, task_dict)
                                 # write any warnings to separate log files
                                 extract_warning_logs(pp)
                                 # update list for UI
-                                details.append("created {}".format(pp))
+                                details.append(f"created {pp}")
                                 # repack if checked
                                 self.repack(pp)
                             paths_split.append(path)
@@ -611,12 +626,12 @@ class DCKit(QtWidgets.QMainWindow):
                             "name": "convert .tdms to .rtdc",
                         }
                         try:
-                            dclab.cli.tdms2rtdc(path_tdms=path,
-                                                path_rtdc=prtdc,
-                                                compute_features=False,
-                                                skip_initial_empty_image=True,
-                                                skip_final_empty_image=True,
-                                                verbose=False)
+                            cli.tdms2rtdc(path_tdms=path,
+                                          path_rtdc=prtdc,
+                                          compute_features=False,
+                                          skip_initial_empty_image=True,
+                                          skip_final_empty_image=True,
+                                          verbose=False)
                         except BaseException:
                             errors.append([path, traceback.format_exc()])
                             if prtdc.exists():
@@ -630,7 +645,7 @@ class DCKit(QtWidgets.QMainWindow):
                             # write any warnings to separate log files
                             extract_warning_logs(prtdc)
                             # update list for UI
-                            details.append("{} -> {}".format(path, prtdc))
+                            details.append(f"{path} -> {prtdc}")
                             paths_converted.append(prtdc)
                             # repack if checked
                             self.repack(prtdc)
@@ -641,7 +656,7 @@ class DCKit(QtWidgets.QMainWindow):
             # Show an error dialog for the tdms files
             message_box.ignored(
                 message="Only .tdms files supported as input, got "
-                        + f"{len(invalid)} other files!",
+                        f"{len(invalid)} other files!",
                 details="Affected files are:\n\n"
                         + "\n\n".join([str(p) for p in invalid]))
 
@@ -698,7 +713,7 @@ class DCKit(QtWidgets.QMainWindow):
         with h5py.File(path, "a") as h5:
             for sec in metadata:
                 for key in metadata[sec]:
-                    h5key = "{}:{}".format(sec, key)
+                    h5key = f"{sec}:{key}"
                     value = metadata[sec][key]
                     value_old = h5.attrs.get(h5key, None)
                     if isinstance(value_old, bytes):
@@ -741,16 +756,17 @@ def excepthook(etype, value, trace):
     exception = "".join([vinfo]+tmp)
 
     errorbox = QtWidgets.QMessageBox()
-    errorbox.addButton(QtWidgets.QPushButton('Close'),
+    errorbox.addButton(QtWidgets.QPushButton("Close"),
                        QtWidgets.QMessageBox.ButtonRole.YesRole)
-    btn_copy = QtWidgets.QPushButton('Copy text && Close')
+    btn_copy = QtWidgets.QPushButton("Copy text && Close")
     errorbox.addButton(btn_copy, QtWidgets.QMessageBox.ButtonRole.NoRole)
     errorbox.setText(exception)
     errorbox.exec()
     if errorbox.clickedButton() is btn_copy:
         cb = QtWidgets.QApplication.clipboard()
-        cb.clear(mode=QtGui.QClipboard.Mode.Clipboard)
-        cb.setText(exception)
+        if cb is not None:
+            cb.clear(mode=QtGui.QClipboard.Mode.Clipboard)
+            cb.setText(exception)
 
 
 def extract_warning_logs(path):
@@ -765,16 +781,14 @@ def extract_warning_logs(path):
 def get_rtdc_output_name(origin_path, sample_name):
 
     if meta_tool.get_chip_region(origin_path) == "channel":
-        fl_or_res = "{:.4f}uls".format(meta_tool.get_flow_rate(origin_path))
+        fl_or_res = f"{meta_tool.get_flow_rate(origin_path):.4f}uls"
     else:
         fl_or_res = "reservoir"
 
-    name = "{}_M{}_{}_{}_{}.rtdc".format(
-        meta_tool.get_date(origin_path),
-        meta_tool.get_run_index(origin_path),
-        fl_or_res,
-        sample_name,
-        sha256(origin_path)[:8])
+    date = meta_tool.get_date(origin_path)
+    run_index = meta_tool.get_run_index(origin_path)
+    sha = sha256(origin_path)[:8]
+    name = f"{date}_M{run_index}_{fl_or_res}_{sample_name}_{sha}.rtdc"
     return get_valid_filename(name)
 
 
@@ -786,9 +800,9 @@ def get_valid_filename(value):
     ret = ""
 
     valid = "abcdefghijklmnopqrstuvwxyz" \
-            + "ABCDEFGHIJKLMNOPQRSTUVWXYZ" \
-            + "0123456789" \
-            + "._-()"
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZ" \
+            "0123456789" \
+            "._-()"
     replace = {
         " ": "_",
         "[": "(",

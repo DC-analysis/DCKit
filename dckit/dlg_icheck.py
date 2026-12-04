@@ -3,7 +3,7 @@ import html
 import json
 import functools
 import numbers
-
+from typing import ClassVar
 import warnings
 
 import dclab
@@ -19,13 +19,13 @@ from .wait_cursor import show_wait_cursor
 
 class IntegrityCheckDialog(QtWidgets.QDialog):
     #: A dictionary of missing metadata keys
-    editable_metadata = {}
+    editable_metadata: ClassVar[dict] = {}
     #: Remembers user-defined metadata
-    user_metadata = {}
+    user_metadata: ClassVar[dict] = {}
     #: Global metadata defaults - Do not update any dictionary with
     #: this. It may override things! Instead, use the classmethod
     #: `metadata_from_path` or the function `get_metadata_value`.
-    default_metadata = {}
+    default_metadata: ClassVar[dict] = {}
 
     def __init__(self, parent, path, *args, **kwargs):
         QtWidgets.QDialog.__init__(self, parent, *args, **kwargs)
@@ -96,12 +96,12 @@ class IntegrityCheckDialog(QtWidgets.QDialog):
                 # standard choices we know of
                 if sec == "setup" and key == "medium":
                     cue.cfg_choices = KNOWN_MEDIA + ["other"]
-                lab = QtWidgets.QLabel("[{}]: {}".format(sec, key))
+                lab = QtWidgets.QLabel(f"[{sec}]: {key}")
                 lab.setToolTip(dclab.dfn.get_config_value_descr(sec, key))
                 if cue.level == "violation":
-                    lab.setStyleSheet('color: #A50000')
+                    lab.setStyleSheet("color: #A50000")
                 else:
-                    lab.setStyleSheet('color: #7A6500')
+                    lab.setStyleSheet("color: #7A6500")
                 if cue.category == "metadata missing":
                     self.ui.gridLayout_missing.addWidget(lab, miss_count, 0)
                 else:
@@ -136,12 +136,14 @@ class IntegrityCheckDialog(QtWidgets.QDialog):
                         idx = wid.findData(curdata)
                         wid.setCurrentIndex(max(0, idx))
                     else:
-                        raise ValueError("No action specified '{}'".format(dt))
+                        raise ValueError(f"No action specified '{dt}'")
                 else:
                     wid = QtWidgets.QComboBox(self)
                     wid.setEditable(True)  # allow user edits
                     # Set placeholder Text for lineEdit, since its editable.
-                    wid.lineEdit().setPlaceholderText("Please select")
+                    line_edit = wid.lineEdit()
+                    if line_edit is not None:
+                        line_edit.setPlaceholderText("Please select")
                     for item in cue.cfg_choices:
                         # Text comboboxes have no "data", because they
                         # are editable and the UI user cannot set any data.
@@ -174,7 +176,7 @@ class IntegrityCheckDialog(QtWidgets.QDialog):
                   "violation": "#A50000"}
         for cue in cues2:
             text += f"<div style='color:{colors[cue.level]}'>" \
-                    + f"{html.escape(cue.msg)}</div>"
+                     f"{html.escape(cue.msg)}</div>"
 
         self.ui.textEdit.setText(text)
 
@@ -213,7 +215,7 @@ class IntegrityCheckDialog(QtWidgets.QDialog):
         else:
             self.state = "passed"
 
-        super(IntegrityCheckDialog, self).done(r)
+        super().done(r)
 
     def get_metadata_value(self, sec, key):
         """Return the metadata value for a specific section and key
@@ -255,7 +257,7 @@ class IntegrityCheckDialog(QtWidgets.QDialog):
         dlg = QtWidgets.QDialog()
         ui = Ui_DialogLog()
         ui.setupUi(dlg)
-        dlg.setWindowTitle("{}: {}".format(self.path.name, log))
+        dlg.setWindowTitle(f"{self.path.name}: {log}")
 
         ui.label.setText(log)
         logs = meta_tool.get_rtdc_logs(self.path)
@@ -339,7 +341,7 @@ def check_dataset(path, metadata_dump, expand_section):
                         cfg_key="medium"))
         for ww in ws:
             cues.append(dclab.rtdc_dataset.check.ICue(
-                msg="{}: {}".format(ww.category.__name__, ww.message),
+                msg=f"{ww.category.__name__}: {ww.message}",
                 level="alert",
                 category="warning"))
     return cues

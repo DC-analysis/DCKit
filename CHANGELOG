@@ -1,6 +1,8 @@
 0.18.0
  - fix: the project URLs (source, tracker, changelog) pointed to the
    DCscope repository and the documentation URL did not exist
+ - fix: the flow rate of .tdms data without an "M?_para.ini" file could
+   not be determined from the file name
  - setup: migrate to pyproject.toml
  - ref: migrate from PyQt5 to PyQt6 (#30)
  - ref: move .ui files to the `ui` directory and convert them to Python
@@ -8,6 +10,7 @@
  - setup: bump dclab from 0.67.0 to 0.75.0
  - ci: remove the FFmpeg setup steps for macOS (imageio-ffmpeg ships
    arm64 binaries; the setup action failed)
+ - ref: lint with ruff and check types with pyright (also in CI)
 0.17.7
  - fix: invalid properties used in .ui files
  - ref: migrate from pkg_resources to importlib.resources
