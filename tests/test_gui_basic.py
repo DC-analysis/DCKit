@@ -4,6 +4,7 @@ import h5py
 import numpy as np
 from PyQt6.QtWidgets import QFileDialog, QDialog, QMessageBox, QInputDialog
 
+from dckit import main
 from dckit.main import DCKit
 
 
@@ -202,3 +203,11 @@ def test_task_tdms2rtdc_bad_online_contour_no_absdiff(qtbot, monkeypatch):
     assert len(paths_converted) == 1
     with dclab.new_dataset(paths_converted[0]) as ds:
         assert ds.config["setup"]["module composition"] == "Cell_Flow_2, Fluor"
+
+
+def test_get_valid_filename():
+    """Invalid characters must not result in invalid Windows file names"""
+    name = main.get_valid_filename('sample/1: "cells" <x|y>?*\\.rtdc')
+    assert name == "sample_1___cells___x_y____.rtdc"
+    for ch in '<>:"/\\|?*':
+        assert ch not in name
