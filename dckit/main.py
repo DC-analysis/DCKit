@@ -1,4 +1,5 @@
 import hashlib
+import os
 import pathlib
 import signal
 import sys
@@ -20,6 +21,7 @@ import numpy
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from . import dlg_icheck
+from .dlg_compress import CompressDialog
 from .dlg_icheck import IntegrityCheckDialog
 from .dlg_join_ui import Ui_Dialog as Ui_DialogJoin
 from .dlg_repack_ui import Ui_Dialog as Ui_DialogRepack
@@ -31,6 +33,13 @@ from . import update
 from .main_ui import Ui_MainWindow
 from .wait_cursor import show_wait_cursor, ShowWaitCursor
 from ._version import version
+
+
+#: Components that can be used in output file names (in this order)
+NAME_COMPONENTS = ["date", "run index", "flow rate", "chip region",
+                   "sample", "file name", "hash"]
+#: Default components of output file names
+NAME_COMPONENTS_DEFAULT = ["date", "run index", "flow rate", "sample", "hash"]
 
 
 class DCKit(QtWidgets.QMainWindow):
@@ -393,32 +402,95 @@ class DCKit(QtWidgets.QMainWindow):
             sample = meta_tool.get_sample_name(path)
             self.get_table_item(row, 3).setText(sample)
 
-    @QtCore.pyqtSlot()
-    def on_task_compress(self):
-        """Compress .rtdc data losslessly"""
-        # Open the target directory
-        pout = QtWidgets.QFileDialog.getExistingDirectory(self)
-        if not pout:
-            return
-        pout = pathlib.Path(pout)
+    def compress_datasets(self, path_out=None, replace=False,
+                          preserve_structure=False,
+                          name_components=NAME_COMPONENTS_DEFAULT):
+        """Compress the .rtdc datasets in the table losslessly
+
+        Parameters
+        ----------
+        path_out: pathlib.Path
+            Output directory (ignored if `replace` is set)
+        replace: bool
+            Replace the original files with the compressed files. The
+            original file is only replaced after the compressed file
+            was written successfully.
+        preserve_structure: bool
+            Create the subdirectories of the input files (relative to
+            their common parent directory) in `path_out`
+        name_components: list of str or None
+            Components of the output file names (see
+            :func:`get_rtdc_output_name`); if None, the original file
+            names are used
+
+        Returns
+        -------
+        paths_compressed: list of pathlib.Path
+            Paths of the compressed files
+        invalid: list of pathlib.Path
+            Input files that were ignored (no .rtdc files)
+        errors: list of [pathlib.Path, str]
+            Input files that could not be compressed and the
+            corresponding tracebacks
+        """
+        if not replace and path_out is None:
+            raise ValueError("`path_out` must be set if `replace` is False!")
+        path_out = pathlib.Path(path_out or ".")
         details = []
         errors = []
         invalid = []
         paths_compressed = []
+        rows = [(row, self.get_path(row))
+                for row in range(self.ui.tableWidget.rowCount())]
+        paths_rtdc = [path for _, path in rows if path.suffix == ".rtdc"]
+        if preserve_structure and paths_rtdc:
+            base_dir = pathlib.Path(os.path.commonpath(
+                [path.resolve().parent for path in paths_rtdc]))
+        else:
+            base_dir = None
+        paths_used = set()
         with ShowWaitCursor():
-            for row in range(self.ui.tableWidget.rowCount()):
-                path = self.get_path(row)
+            for row, path in rows:
                 if path.suffix != ".rtdc":
                     # do not do anything with .tdms files
                     invalid.append(path)
                     continue
-                prtdc = None
+                prtdc = None  # file written by dclab
                 existed = False
                 try:
                     metadata = self.get_metadata(row)
                     name = metadata["experiment"]["sample"]
-                    prtdc = pout / get_rtdc_output_name(origin_path=path,
-                                                        sample_name=name)
+                    if replace:
+                        pfinal = path
+                        prtdc = path.with_name(
+                            f"{path.stem}_dckit_compress_temp.rtdc")
+                    else:
+                        pdir = path_out
+                        if base_dir is not None:
+                            pdir = path_out / path.resolve(
+                                ).parent.relative_to(base_dir)
+                        if name_components is None:
+                            fname = path.name
+                        else:
+                            fname = get_rtdc_output_name(
+                                origin_path=path,
+                                sample_name=name,
+                                components=name_components)
+                        pfinal = pdir / fname
+                        if pfinal.resolve() in paths_used:
+                            raise ValueError(
+                                f"The output file name '{pfinal}' is not "
+                                "unique! Please choose different file name "
+                                "components or preserve the folder "
+                                "structure.")
+                        if pfinal.exists() and pfinal.samefile(path):
+                            raise ValueError(
+                                f"The output file '{pfinal}' is the input "
+                                "file! Please choose a different output "
+                                "directory or file name, or replace the "
+                                "original files.")
+                        pdir.mkdir(parents=True, exist_ok=True)
+                        prtdc = pfinal
                     existed = prtdc.exists()
                     cli.compress(path_in=path, path_out=prtdc)
                     append_execution_log(prtdc,
@@ -426,20 +498,32 @@ class DCKit(QtWidgets.QMainWindow):
                     task_dict_meta = self.write_metadata(prtdc, metadata)
                     if task_dict_meta:
                         append_execution_log(prtdc, task_dict_meta)
-                    # write any warnings to separate log files
-                    extract_warning_logs(prtdc)
                     # repack if checked
                     # (we still did the compression in case dclab needed
                     # to fix things)
                     self.repack(prtdc)
+                    if replace:
+                        # replace the original file
+                        prtdc.replace(path)
+                        prtdc = None
+                        # the metadata are now stored in the file
+                        IntegrityCheckDialog.user_metadata.pop(path, None)
+                        meta_tool.get_rtdc_meta.cache_clear()
+                        dlg_icheck.check_dataset.cache_clear()
+                    # write any warnings to separate log files
+                    extract_warning_logs(pfinal)
                 except Exception:
                     errors.append([path, traceback.format_exc()])
                     if prtdc is not None and not existed:
                         prtdc.unlink(missing_ok=True)
                 else:
+                    paths_used.add(pfinal.resolve())
                     # update list for UI
-                    details.append(f"{path} -> {prtdc}")
-                    paths_compressed.append(prtdc)
+                    if replace:
+                        details.append(f"{path} (replaced)")
+                    else:
+                        details.append(f"{path} -> {pfinal}")
+                    paths_compressed.append(pfinal)
 
         if invalid:
             message_box.ignored(
@@ -460,6 +544,46 @@ class DCKit(QtWidgets.QMainWindow):
         elif not (errors or invalid):
             message_box.nothing_todo()
         return paths_compressed, invalid, errors
+
+    def get_example_output_name(self, components):
+        """Return an example output file name for the first .rtdc file
+
+        Used by the compression dialog. A placeholder is used for
+        the file hash, because computing it can take long.
+        """
+        for row in range(self.ui.tableWidget.rowCount()):
+            path = self.get_path(row)
+            if path.suffix == ".rtdc":
+                break
+        else:
+            return "(no .rtdc files)"
+        if components is None:
+            return path.name
+        sample = self.get_metadata(row)["experiment"]["sample"]
+        return get_rtdc_output_name(origin_path=path,
+                                    sample_name=sample,
+                                    components=components,
+                                    file_hash="xxxxxxxx")
+
+    @QtCore.pyqtSlot()
+    def on_task_compress(self):
+        """Compress .rtdc data losslessly"""
+        dlg = CompressDialog(
+            self, example_name_function=self.get_example_output_name)
+        if dlg.exec() != QtWidgets.QDialog.DialogCode.Accepted:
+            return
+        options = dlg.get_options()
+        if options["replace"]:
+            num = len([row for row in range(self.ui.tableWidget.rowCount())
+                       if self.get_path(row).suffix == ".rtdc"])
+            reply = QtWidgets.QMessageBox.question(
+                self,
+                "Replace original files?",
+                f"The {num} original .rtdc files will be replaced with the "
+                "compressed files. This cannot be undone. Continue?")
+            if reply != QtWidgets.QMessageBox.StandardButton.Yes:
+                return
+        return self.compress_datasets(**options)
 
     @show_wait_cursor
     @QtCore.pyqtSlot()
@@ -818,18 +942,57 @@ def extract_warning_logs(path):
             plog.write_text("\r\n".join(logs[lname]))
 
 
-def get_rtdc_output_name(origin_path, sample_name):
+def get_rtdc_output_name(origin_path, sample_name, components=None,
+                         file_hash=None):
+    """Return the name of an output .rtdc file
 
-    if meta_tool.get_chip_region(origin_path) == "channel":
-        fl_or_res = f"{meta_tool.get_flow_rate(origin_path):.4f}uls"
-    else:
-        fl_or_res = "reservoir"
+    Parameters
+    ----------
+    origin_path: pathlib.Path
+        Path to the original .rtdc or .tdms file
+    sample_name: str
+        Sample name of the dataset
+    components: list of str
+        Components of the file name, see :const:`NAME_COMPONENTS`
+        (defaults to :const:`NAME_COMPONENTS_DEFAULT`). The components
+        are joined with underscores in the order of
+        :const:`NAME_COMPONENTS`. If empty, the name of the original
+        file is used.
+    file_hash: str
+        Hash used for the "hash" component (computed from the original
+        file if not given)
+    """
+    origin_path = pathlib.Path(origin_path)
+    if components is None:
+        components = NAME_COMPONENTS_DEFAULT
+    unknown = set(components) - set(NAME_COMPONENTS)
+    if unknown:
+        raise ValueError(f"Unknown file name components: {sorted(unknown)}")
 
-    date = meta_tool.get_date(origin_path)
-    run_index = meta_tool.get_run_index(origin_path)
-    sha = sha256(origin_path)[:8]
-    name = f"{date}_M{run_index}_{fl_or_res}_{sample_name}_{sha}.rtdc"
-    return get_valid_filename(name)
+    parts = []
+    for comp in NAME_COMPONENTS:
+        if comp not in components:
+            continue
+        if comp == "date":
+            parts.append(meta_tool.get_date(origin_path))
+        elif comp == "run index":
+            parts.append(f"M{meta_tool.get_run_index(origin_path)}")
+        elif comp == "flow rate":
+            if meta_tool.get_chip_region(origin_path) == "channel":
+                parts.append(f"{meta_tool.get_flow_rate(origin_path):.4f}uls")
+            elif "chip region" not in components:
+                parts.append("reservoir")
+        elif comp == "chip region":
+            parts.append(meta_tool.get_chip_region(origin_path))
+        elif comp == "sample":
+            parts.append(sample_name)
+        elif comp == "file name":
+            parts.append(origin_path.stem)
+        elif comp == "hash":
+            parts.append(file_hash or sha256(origin_path)[:8])
+    if not parts:
+        parts.append(origin_path.stem)
+    return get_valid_filename("_".join(str(pp) for pp in parts) + ".rtdc")
 
 
 def get_valid_filename(value):

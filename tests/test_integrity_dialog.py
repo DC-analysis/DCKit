@@ -69,7 +69,8 @@ def test_integrity_shapein_issue3(qtbot, monkeypatch):
     assert wid2.currentText() == "0.49% MC-PBS (CellCarrier)"
 
     # 3. Compress and check (just to be sure)
-    paths_compressed, invalid, errors = mw.on_task_compress()
+    paths_compressed, invalid, errors = mw.compress_datasets(
+        path_out=path_out)
     assert not errors
     assert len(invalid) == 0
     assert len(paths_compressed) == 1
@@ -117,7 +118,8 @@ def test_integrity_shapein_issue3_control(qtbot, monkeypatch):
     assert dlg2.get_metadata_value("setup", "medium") == "CellCarrierB"
 
     # 2. Compress and check (just to be sure)
-    paths_compressed, invalid, errors = mw.on_task_compress()
+    paths_compressed, invalid, errors = mw.compress_datasets(
+        path_out=path_out)
     assert not errors
     assert len(invalid) == 0
     assert len(paths_compressed) == 1
@@ -161,7 +163,8 @@ def test_integrity_shapein_issue3_control_2(qtbot, monkeypatch):
     assert dlg2.get_metadata_value("setup", "medium") == "CellCarrierB"
 
     # 2. Compress and check (just to be sure)
-    paths_compressed, invalid, errors = mw.on_task_compress()
+    paths_compressed, invalid, errors = mw.compress_datasets(
+        path_out=path_out)
     assert not errors
     assert len(invalid) == 0
     assert len(paths_compressed) == 1

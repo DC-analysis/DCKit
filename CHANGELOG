@@ -1,4 +1,8 @@
 0.18.0
+ - feat: compression options: replace the original files, or write to
+   an output directory (optionally preserving the folder structure)
+   with the original or custom file names (date, measurement number,
+   flow rate, chip region, sample name, original file name, hash) (#26)
  - fix: the project URLs (source, tracker, changelog) pointed to the
    DCscope repository and the documentation URL did not exist
  - fix: the flow rate of .tdms data without an "M?_para.ini" file could
