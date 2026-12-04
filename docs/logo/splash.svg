@@ -1,159 +1,18 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- Created with Inkscape (http://www.inkscape.org/) -->
-
-<svg
-   version="1.1"
-   id="svg2"
-   xml:space="preserve"
-   width="330"
-   height="150"
-   viewBox="0 0 329.99998 150"
-   sodipodi:docname="splash.svg"
-   inkscape:version="1.2.1 (9c6d41e, 2022-07-14)"
-   inkscape:export-filename="../../dckit/img/splash.png"
-   inkscape:export-xdpi="141.89125"
-   inkscape:export-ydpi="141.89125"
-   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
-   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
-   xmlns="http://www.w3.org/2000/svg"
-   xmlns:svg="http://www.w3.org/2000/svg"
-   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
-   xmlns:cc="http://creativecommons.org/ns#"
-   xmlns:dc="http://purl.org/dc/elements/1.1/"><metadata
-     id="metadata8"><rdf:RDF><cc:Work
-         rdf:about=""><dc:format>image/svg+xml</dc:format><dc:type
-           rdf:resource="http://purl.org/dc/dcmitype/StillImage" /></cc:Work></rdf:RDF></metadata><defs
-     id="defs6"><filter
-       style="color-interpolation-filters:sRGB"
-       inkscape:label="Cross Blur"
-       id="filter1296-74-9"
-       x="-0.041354905"
-       y="-0.016358737"
-       width="1.0827098"
-       height="1.0327175"><feColorMatrix
-         in="SourceGraphic"
-         values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -0.2125 -0.7154 -0.0721 1 0 "
-         result="colormatrix"
-         id="feColorMatrix1286-43-5" /><feComposite
-         k1="0"
-         in="SourceGraphic"
-         in2="colormatrix"
-         operator="arithmetic"
-         k2="1"
-         k3="0"
-         k4="0"
-         result="composite"
-         id="feComposite1288-0-0" /><feGaussianBlur
-         stdDeviation="0.15 0.01"
-         result="blur1"
-         id="feGaussianBlur1290-78-4" /><feGaussianBlur
-         in="composite"
-         stdDeviation="0.01 0.01"
-         result="blur2"
-         id="feGaussianBlur1292-68-8" /><feBlend
-         in="blur2"
-         in2="blur1"
-         mode="multiply"
-         result="blend"
-         id="feBlend1294-8-7" /></filter><filter
-       style="color-interpolation-filters:sRGB"
-       inkscape:label="Cross Blur"
-       id="filter1296-78-4-1"
-       x="-0.14646877"
-       y="-0.018308595"
-       width="1.2929375"
-       height="1.0366172"><feColorMatrix
-         in="SourceGraphic"
-         values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -0.2125 -0.7154 -0.0721 1 0 "
-         result="colormatrix"
-         id="feColorMatrix1286-4-31-7" /><feComposite
-         k1="0"
-         in="SourceGraphic"
-         in2="colormatrix"
-         operator="arithmetic"
-         k2="1"
-         k3="0"
-         k4="0"
-         result="composite"
-         id="feComposite1288-5-4-2" /><feGaussianBlur
-         stdDeviation="0.15 0.01"
-         result="blur1"
-         id="feGaussianBlur1290-03-9-7" /><feGaussianBlur
-         in="composite"
-         stdDeviation="0.01 0.01"
-         result="blur2"
-         id="feGaussianBlur1292-6-2-2" /><feBlend
-         in="blur2"
-         in2="blur1"
-         mode="multiply"
-         result="blend"
-         id="feBlend1294-1-0-2" /></filter><clipPath
-       clipPathUnits="userSpaceOnUse"
-       id="clipPath4568"><g
-         id="g4572"
-         transform="matrix(0.17284845,0,0,-0.17284845,248.69956,96.610917)"><rect
-           style="opacity:1;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none;stroke-width:1.38127;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1;paint-order:markers stroke fill"
-           id="rect4570"
-           width="115.20565"
-           height="37.5"
-           x="-2.7423861"
-           y="-44.982189"
-           transform="scale(1,-1)" /></g></clipPath></defs><sodipodi:namedview
-     pagecolor="#ffffff"
-     bordercolor="#666666"
-     borderopacity="1"
-     objecttolerance="10"
-     gridtolerance="10"
-     guidetolerance="10"
-     inkscape:pageopacity="0"
-     inkscape:pageshadow="2"
-     inkscape:window-width="1860"
-     inkscape:window-height="1016"
-     id="namedview4"
-     showgrid="false"
-     fit-margin-top="0"
-     fit-margin-left="0"
-     fit-margin-right="0"
-     fit-margin-bottom="0"
-     inkscape:zoom="2.4516148"
-     inkscape:cx="122.16438"
-     inkscape:cy="78.519676"
-     inkscape:window-x="0"
-     inkscape:window-y="0"
-     inkscape:window-maximized="1"
-     inkscape:current-layer="g10"
-     inkscape:showpageshadow="2"
-     inkscape:pagecheckerboard="0"
-     inkscape:deskcolor="#d1d1d1" /><g
-     id="g10"
-     inkscape:groupmode="layer"
-     inkscape:label="ink_ext_XXXXXX"
-     transform="matrix(1.3333333,0,0,-1.3333333,19.179729,70.065082)"><rect
-       style="fill:#cccccc;fill-opacity:1;stroke:#ffffff;stroke-width:0.75;stroke-dasharray:none;stroke-opacity:1"
-       id="rect18773"
-       width="246.75"
-       height="111.75"
-       x="-14.009797"
-       y="-52.173813"
-       transform="scale(1,-1)" /><text
-       clip-path="none"
-       id="text1242-8-1"
-       y="95.19825"
-       x="250.64134"
-       style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:4.49123px;line-height:1.25;font-family:Padauk;-inkscape-font-specification:Padauk;letter-spacing:0px;word-spacing:0px;white-space:pre;inline-size:17.9502;display:inline;fill:#28709b;fill-opacity:1;stroke:none;stroke-width:0.264551;stroke-dasharray:none;filter:url(#filter1296-74-9)"
-       xml:space="preserve"
-       transform="matrix(12.436774,0,0,-12.436774,-3069.4637,1162.7755)"><tspan
-         x="250.64134"
-         y="95.19825"
-         id="tspan19425"><tspan
-           style="letter-spacing:-0.266408px"
-           id="tspan19417">D</tspan><tspan
-           dx="-0.26640797"
-           style="fill:#6372bc"
-           id="tspan19419">C</tspan><tspan
-           dx="0.16923477"
-           style="letter-spacing:-0.169235px"
-           id="tspan19421">Ki</tspan><tspan
-           dx="-0.16923523"
-           style="fill:#6a6a6a"
-           id="tspan19423">t</tspan></tspan></text></g></svg>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="205" height="50" viewBox="0 0 205 50">
+  <title>DCKit splash</title>
+  <rect width="205" height="50" fill="#eef1f4" />
+  <g transform="translate(3 3) scale(0.275)">
+  <!-- cog -->
+  <polygon points="51.986,26.941 54.485,25.696 57.039,24.567 59.643,23.559 62.291,22.673 64.977,21.911 67.786,7.015 92.214,7.015 95.023,21.911 97.709,22.673 100.357,23.559 102.961,24.567 105.515,25.696 108.014,26.941 110.452,28.302 122.972,19.755 140.245,37.028 131.698,49.548 133.059,51.986 134.304,54.485 135.433,57.039 136.441,59.643 137.327,62.291 138.089,64.977 152.985,67.786 152.985,92.214 138.089,95.023 137.327,97.709 136.441,100.357 135.433,102.961 134.304,105.515 133.059,108.014 131.698,110.452 140.245,122.972 122.972,140.245 110.452,131.698 108.014,133.059 105.515,134.304 102.961,135.433 100.357,136.441 97.709,137.327 95.023,138.089 92.214,152.985 67.786,152.985 64.977,138.089 62.291,137.327 59.643,136.441 57.039,135.433 54.485,134.304 51.986,133.059 49.548,131.698 37.028,140.245 19.755,122.972 28.302,110.452 26.941,108.014 25.696,105.515 24.567,102.961 23.559,100.357 22.673,97.709 21.911,95.023 7.015,92.214 7.015,67.786 21.911,64.977 22.673,62.291 23.559,59.643 24.567,57.039 25.696,54.485 26.941,51.986 28.302,49.548 19.755,37.028 37.028,19.755 49.548,28.302" fill="#3e5870" stroke="#3e5870" stroke-width="5" stroke-linejoin="round" />
+  <circle cx="80" cy="80" r="47" fill="#7d97ad" />
+  <!-- wrench -->
+  <g transform="rotate(-45 80 80)" fill="#ffffff">
+    <rect x="40" y="71" width="64" height="18" rx="9" />
+    <path d="M 131.843,70.5 L 110,70.5 L 110,89.5 L 131.843,89.5 A 22 22 0 1 1 131.843,70.5 Z" />
+    <circle cx="43" cy="80" r="13" />
+    <circle cx="43" cy="80" r="5.5" fill="#7d97ad" />
+  </g>
+  </g>
+  <path transform="translate(54 40)" fill="#3e5870" d="M11.28,0.32 C10.16,0.32 8.88,0.27 7.44,0.18 C6.00,0.09 4.61,-0.11 3.28,-0.40 L3.28,-27.32 C4.61,-27.59 6.03,-27.77 7.52,-27.88 C9.01,-27.99 10.32,-28.04 11.44,-28.04 C14.56,-28.04 17.29,-27.55 19.64,-26.56 C21.99,-25.57 23.81,-24.04 25.12,-21.96 C26.43,-19.88 27.08,-17.19 27.08,-13.88 C27.08,-10.71 26.43,-8.07 25.14,-5.96 C23.85,-3.85 22.01,-2.28 19.64,-1.24 C17.27,-0.20 14.48,0.32 11.28,0.32 M11.60,-4.40 C14.91,-4.40 17.37,-5.24 18.98,-6.93 C20.59,-8.62 21.40,-10.93 21.40,-13.88 C21.40,-16.93 20.62,-19.27 19.06,-20.89 C17.50,-22.51 15.07,-23.32 11.76,-23.32 C11.09,-23.32 10.51,-23.32 10.02,-23.32 C9.53,-23.32 9.11,-23.28 8.76,-23.20 L8.76,-4.48 C9.03,-4.43 9.38,-4.40 9.82,-4.40 C10.26,-4.40 10.85,-4.40 11.60,-4.40 M44.84,0.56 C41.99,0.56 39.55,-0.00 37.52,-1.12 C35.49,-2.24 33.95,-3.88 32.88,-6.04 C31.81,-8.20 31.28,-10.81 31.28,-13.88 C31.28,-16.17 31.63,-18.22 32.34,-20.02 C33.05,-21.82 34.03,-23.34 35.28,-24.58 C36.53,-25.82 38.00,-26.76 39.68,-27.40 C41.36,-28.04 43.17,-28.36 45.12,-28.36 C46.67,-28.36 48.01,-28.23 49.16,-27.96 C50.31,-27.69 51.25,-27.40 51.98,-27.08 C52.71,-26.76 53.23,-26.49 53.52,-26.28 L51.92,-21.84 C51.12,-22.29 50.16,-22.69 49.04,-23.02 C47.92,-23.35 46.64,-23.52 45.20,-23.52 C43.68,-23.52 42.30,-23.18 41.06,-22.50 C39.82,-21.82 38.83,-20.77 38.08,-19.36 C37.33,-17.95 36.96,-16.15 36.96,-13.96 C36.96,-12.09 37.25,-10.43 37.82,-8.98 C38.39,-7.53 39.30,-6.38 40.54,-5.54 C41.78,-4.70 43.37,-4.28 45.32,-4.28 C47.16,-4.28 48.63,-4.45 49.72,-4.80 C50.81,-5.15 51.69,-5.49 52.36,-5.84 L53.88,-1.40 C53.11,-0.95 51.94,-0.51 50.38,-0.08 C48.82,0.35 46.97,0.56 44.84,0.56 M58.00,0.00 L58.00,-27.72 L63.48,-27.72 L63.48,-16.72 C64.33,-17.57 65.21,-18.48 66.12,-19.44 C67.03,-20.40 67.93,-21.37 68.84,-22.34 C69.75,-23.31 70.61,-24.26 71.44,-25.18 C72.26,-26.10 73.04,-26.95 73.76,-27.72 L80.24,-27.72 C79.31,-26.68 78.35,-25.61 77.38,-24.52 C76.41,-23.43 75.41,-22.33 74.38,-21.24 C73.35,-20.15 72.32,-19.07 71.28,-18.00 C70.24,-16.93 69.21,-15.91 68.20,-14.92 C69.32,-14.04 70.44,-13.04 71.58,-11.92 C72.71,-10.80 73.83,-9.59 74.94,-8.30 C76.05,-7.01 77.10,-5.66 78.10,-4.26 C79.10,-2.86 80.04,-1.44 80.92,0.00 L74.48,0.00 C73.86,-1.01 73.13,-2.07 72.28,-3.18 C71.42,-4.29 70.51,-5.39 69.54,-6.50 C68.56,-7.61 67.56,-8.65 66.54,-9.62 C65.51,-10.59 64.49,-11.44 63.48,-12.16 L63.48,0.00 L58.00,0.00 M84.78,0.00 L84.78,-20.96 L89.98,-20.96 L89.98,0.00 L84.78,0.00 M87.38,-24.72 C86.53,-24.72 85.78,-25.01 85.14,-25.58 C84.50,-26.15 84.18,-26.93 84.18,-27.92 C84.18,-28.91 84.50,-29.68 85.14,-30.24 C85.78,-30.80 86.53,-31.08 87.38,-31.08 C88.26,-31.08 89.01,-30.80 89.64,-30.24 C90.26,-29.68 90.58,-28.91 90.58,-27.92 C90.58,-26.93 90.26,-26.15 89.64,-25.58 C89.01,-25.01 88.26,-24.72 87.38,-24.72 M103.66,0.48 C101.60,0.48 100.00,0.11 98.84,-0.62 C97.68,-1.35 96.86,-2.38 96.40,-3.70 C95.93,-5.02 95.70,-6.59 95.70,-8.40 L95.70,-26.40 L100.90,-27.24 L100.90,-20.96 L108.30,-20.96 L108.30,-16.60 L100.90,-16.60 L100.90,-8.40 C100.90,-7.41 101.01,-6.59 101.24,-5.94 C101.46,-5.29 101.84,-4.80 102.36,-4.48 C102.88,-4.16 103.58,-4.00 104.46,-4.00 C105.18,-4.00 105.88,-4.07 106.56,-4.22 C107.24,-4.37 107.84,-4.55 108.38,-4.76 L109.14,-0.64 C108.50,-0.37 107.74,-0.12 106.86,0.12 C105.98,0.36 104.91,0.48 103.66,0.48" />
+</svg>
