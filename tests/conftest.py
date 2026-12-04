@@ -2,7 +2,7 @@ import shutil
 import tempfile
 import time
 
-from PyQt5 import QtCore
+from PyQt6 import QtCore
 
 
 TMPDIR = tempfile.mkdtemp(prefix=time.strftime(
@@ -21,9 +21,8 @@ def pytest_configure(config):
     QtCore.QCoreApplication.setOrganizationName("DC-Analysis")
     QtCore.QCoreApplication.setOrganizationDomain("dc-cosmos.org")
     QtCore.QCoreApplication.setApplicationName("DCKit")
-    QtCore.QSettings.setDefaultFormat(QtCore.QSettings.IniFormat)
+    QtCore.QSettings.setDefaultFormat(QtCore.QSettings.Format.IniFormat)
     settings = QtCore.QSettings()
-    settings.setIniCodec("utf-8")
     settings.setValue("check for updates", 0)
     settings.sync()
 

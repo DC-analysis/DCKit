@@ -1,8 +1,8 @@
 from dclab.rtdc_dataset.feat_temp import deregister_all
 import h5py
 import numpy as np
-from PyQt5 import QtCore
-from PyQt5.QtWidgets import QFileDialog, QDialog, QMessageBox
+from PyQt6 import QtCore
+from PyQt6.QtWidgets import QFileDialog, QDialog, QMessageBox
 import pytest
 
 from dckit.main import DCKit
@@ -29,8 +29,10 @@ def test_task_compress_with_scalar_feature(qtbot, monkeypatch):
     path_out = path.with_name("compressed")
     path_out.mkdir()
     # Monkeypatch
-    monkeypatch.setattr(QDialog, "exec_", lambda *args: QMessageBox.Ok)
-    monkeypatch.setattr(QMessageBox, "exec_", lambda *args: QMessageBox.Ok)
+    monkeypatch.setattr(QDialog, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
     monkeypatch.setattr(QFileDialog, "getExistingDirectory",
                         lambda *args: str(path_out))
 
@@ -68,8 +70,10 @@ def test_task_compress_with_non_scalar_feature(qtbot, monkeypatch):
     path_out = path.with_name("compressed")
     path_out.mkdir()
     # Monkeypatch
-    monkeypatch.setattr(QDialog, "exec_", lambda *args: QMessageBox.Ok)
-    monkeypatch.setattr(QMessageBox, "exec_", lambda *args: QMessageBox.Ok)
+    monkeypatch.setattr(QDialog, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
     monkeypatch.setattr(QFileDialog, "getExistingDirectory",
                         lambda *args: str(path_out))
 
