@@ -47,7 +47,8 @@ def test_task_compress_with_scalar_feature(qtbot, monkeypatch):
 
     # Without any registered temporary features, the "peter" feature
     # will not be available.
-    paths_cmp, _ = mw.on_task_compress()
+    paths_cmp, _, errors = mw.on_task_compress()
+    assert not errors
 
     with h5py.File(paths_cmp[0], "r") as h5:
         assert "peter" not in h5["events"]
@@ -89,7 +90,8 @@ def test_task_compress_with_non_scalar_feature(qtbot, monkeypatch):
 
     # Without any registered temporary features, the "hans" feature
     # will not be available.
-    paths_cmp, _ = mw.on_task_compress()
+    paths_cmp, _, errors = mw.on_task_compress()
+    assert not errors
 
     with h5py.File(paths_cmp[0], "r") as h5:
         assert "hans" not in h5["events"]

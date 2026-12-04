@@ -41,7 +41,8 @@ def test_task_compress(qtbot, monkeypatch):
     mw = DCKit()
     qtbot.addWidget(mw)
     mw.append_paths([path])
-    pouts, invalid = mw.on_task_compress()
+    pouts, invalid, errors = mw.on_task_compress()
+    assert not errors
     assert len(pouts) == 1
     assert len(invalid) == 0
     with dclab.new_dataset(pouts[0]) as ds, dclab.new_dataset(path) as ds0:
@@ -71,7 +72,8 @@ def test_task_compress_and_repack_strip_issue19(qtbot, monkeypatch):
     qtbot.addWidget(mw)
     mw.append_paths([path])
     mw.ui.checkBox_repack.setChecked(True)
-    pouts, invalid = mw.on_task_compress()
+    pouts, invalid, errors = mw.on_task_compress()
+    assert not errors
     assert len(pouts) == 1
     assert len(invalid) == 0
     with dclab.new_dataset(pouts[0]) as ds, dclab.new_dataset(path) as ds0:
@@ -273,3 +275,67 @@ def test_task_split_error_keeps_other_files(qtbot, monkeypatch):
     for pp in other_files:
         assert pp.exists()
     assert not (path_out / f"{path.stem}_0001.rtdc~").exists()
+
+
+def test_task_compress_error_continues(qtbot, monkeypatch):
+    """An error while compressing one file is reported, others are done"""
+    path = retrieve_data("rtdc_data_hdf5_rtfdc.zip")
+    path2 = path.with_name("second.rtdc")
+    path2.write_bytes(path.read_bytes())
+    path_out = path.with_name("compressed")
+    path_out.mkdir()
+    compress_orig = main.cli.compress
+
+    def compress(path_in, path_out):
+        if path_in == path:
+            # create a partial output file, then fail
+            path_out.write_text("partial")
+            raise ValueError("compression failed")
+        return compress_orig(path_in=path_in, path_out=path_out)
+
+    messages = []
+    monkeypatch.setattr(main.cli, "compress", compress)
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda self: messages.append(self.text()))
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory",
+                        lambda *args: str(path_out))
+    mw = DCKit()
+    qtbot.addWidget(mw)
+    mw.append_paths([path, path2])
+    pouts, invalid, errors = mw.on_task_compress()
+    assert len(pouts) == 1
+    assert not invalid
+    assert len(errors) == 1
+    assert errors[0][0] == path
+    assert "compression failed" in errors[0][1]
+    # the partial output file was removed
+    assert sorted(path_out.glob("*.rtdc")) == pouts
+    assert messages == ["1 files could not be compressed!",
+                        "Successfully compressed 1 .rtdc files!"]
+
+
+def test_task_join_error(qtbot, monkeypatch):
+    """An error while joining is shown to the user"""
+    path = retrieve_data("rtdc_data_hdf5_rtfdc.zip")
+    path_out = path.with_name("joined.rtdc")
+
+    def join(path_out, paths_in, metadata):
+        path_out.write_text("partial")
+        raise ValueError("join failed")
+
+    messages = []
+    monkeypatch.setattr(main.cli, "join", join)
+    monkeypatch.setattr(QDialog, "exec",
+                        lambda *args: QDialog.DialogCode.Accepted)
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda self: messages.append(self.text()))
+    monkeypatch.setattr(QFileDialog, "getSaveFileName",
+                        lambda *args: (str(path_out), ""))
+    mw = DCKit()
+    qtbot.addWidget(mw)
+    mw.append_paths([path])
+    po, success = mw.on_task_join()
+    assert po == path_out
+    assert not success
+    assert not path_out.exists()
+    assert messages == ["Joining the datasets failed!"]
