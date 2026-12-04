@@ -26,7 +26,7 @@ classifiers = [
 ]
 license = "GPL-3.0-or-later"
 dependencies = [
-    "dclab[tdms]>=0.67.0",
+    "dclab[tdms]>=0.75.0",
     "h5py>=3.9.0",
     "imageio[ffmpeg]",
     "nptdms>=0.27.0",
@@ -39,10 +39,10 @@ dynamic = ["version"]
 dckit = "dckit.__main__:main"
 
 [project.urls]
-source = "https://github.com/DC-analysis/DCscope"
-tracker = "https://github.com/DC-analysis/DCscope/issues"
-documentation = "https://dckit.readthedocs.io"
-changelog = "https://github.com/DC-analysis/DCscope/blob/main/CHANGELOG"
+source = "https://github.com/DC-analysis/DCKit"
+tracker = "https://github.com/DC-analysis/DCKit/issues"
+documentation = "https://github.com/DC-analysis/DCKit#readme"
+changelog = "https://github.com/DC-analysis/DCKit/blob/master/CHANGELOG"
 
 [tool.setuptools.packages.find]
 include = ["dckit*"]
