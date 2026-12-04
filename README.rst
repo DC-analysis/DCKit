@@ -41,6 +41,15 @@ Testing
     python -m pytest tests
 
 
+Developing the user interface
+-----------------------------
+The user interface is designed with QtDesigner. The .ui files are located
+in the ``ui`` directory and converted to Python files (``dckit/*_ui.py``)
+with the ``ui/run_uic.sh`` script (which calls ``pyuic6``). Whenever you
+modify a .ui file, run ``ui/run_uic.sh`` and commit the changes in the
+``*_ui.py`` files as well. Never edit the ``*_ui.py`` files by hand.
+
+
 .. |DCKit| image:: https://raw.github.com/DC-analysis/DCKit/master/docs/logo/dckit_h50.png
 .. |PyPI Version| image:: https://img.shields.io/pypi/v/dckit.svg
    :target: https://pypi.python.org/pypi/dckit

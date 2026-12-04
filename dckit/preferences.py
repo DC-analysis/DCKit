@@ -1,10 +1,9 @@
-import importlib.resources
-
 import dclab
 from dclab.rtdc_dataset import feat_temp
-from PyQt6 import uic, QtCore, QtWidgets
+from PyQt6 import QtCore, QtWidgets
 
 from . import dlg_icheck
+from .preferences_ui import Ui_Dialog
 
 
 class Preferences(QtWidgets.QDialog):
@@ -14,37 +13,35 @@ class Preferences(QtWidgets.QDialog):
 
     def __init__(self, parent, *args, **kwargs):
         QtWidgets.QWidget.__init__(self, parent=parent, *args, **kwargs)
-        ref = importlib.resources.files(
-            "dckit") / "preferences.ui"
-        with importlib.resources.as_file(ref) as path_ui:
-            uic.loadUi(path_ui, self)
+        self.ui = Ui_Dialog()
+        self.ui.setupUi(self)
 
         self.settings = QtCore.QSettings()
         self.parent = parent
 
         #: configuration keys, corresponding widgets, and defaults
         self.config_pairs = [
-            ["check for updates", self.general_check_for_updates, "1"],
+            ["check for updates", self.ui.general_check_for_updates, "1"],
             # comma-separated list of features
-            ["included features", self.listWidget_features, ""],
+            ["included features", self.ui.listWidget_features, ""],
         ]
 
         self.reload()
 
         # signals
         # features
-        self.pushButton_add_feature.clicked.connect(self.on_feature_add)
-        self.pushButton_remove_features.clicked.connect(self.on_feature_rm)
+        self.ui.pushButton_add_feature.clicked.connect(self.on_feature_add)
+        self.ui.pushButton_remove_features.clicked.connect(self.on_feature_rm)
         # dialog
-        self.btn_apply = self.buttonBox.button(
+        self.btn_apply = self.ui.buttonBox.button(
             QtWidgets.QDialogButtonBox.StandardButton.Apply)
         self.btn_apply.clicked.connect(self.on_settings_apply)
-        self.btn_cancel = self.buttonBox.button(
+        self.btn_cancel = self.ui.buttonBox.button(
             QtWidgets.QDialogButtonBox.StandardButton.Cancel)
-        self.btn_ok = self.buttonBox.button(
+        self.btn_ok = self.ui.buttonBox.button(
             QtWidgets.QDialogButtonBox.StandardButton.Ok)
         self.btn_ok.clicked.connect(self.on_settings_apply)
-        self.btn_restore = self.buttonBox.button(
+        self.btn_restore = self.ui.buttonBox.button(
             QtWidgets.QDialogButtonBox.StandardButton.RestoreDefaults)
         self.btn_restore.clicked.connect(self.on_settings_restore)
 
@@ -75,17 +72,17 @@ class Preferences(QtWidgets.QDialog):
             item = QtWidgets.QListWidgetItem(
                 f"{feat} " + ("(scalar)" if scalar else "(non-scalar)"),
             )
-            self.listWidget_features.insertItem(-1, item)
+            self.ui.listWidget_features.insertItem(-1, item)
             item.setData(100, feat)
             item.setData(101, scalar)
 
     @QtCore.pyqtSlot()
     def on_feature_rm(self):
         """User removes one or more features"""
-        selected = self.listWidget_features.selectedItems()
-        for row in range(self.listWidget_features.count()):
-            if self.listWidget_features.item(row) in selected:
-                self.listWidget_features.takeItem(row)
+        selected = self.ui.listWidget_features.selectedItems()
+        for row in range(self.ui.listWidget_features.count()):
+            if self.ui.listWidget_features.item(row) in selected:
+                self.ui.listWidget_features.takeItem(row)
 
     def reload(self):
         """Read configuration or set default parameters"""
@@ -95,7 +92,7 @@ class Preferences(QtWidgets.QDialog):
                 widget.setChecked(bool(int(value)))
             elif isinstance(widget, QtWidgets.QLineEdit):
                 widget.setText(value)
-            elif widget is self.listWidget_features:
+            elif widget is self.ui.listWidget_features:
                 # comma-separated list
                 widget.clear()
                 for feat in value.split(","):
@@ -114,7 +111,7 @@ class Preferences(QtWidgets.QDialog):
                 value = int(widget.isChecked())
             elif isinstance(widget, QtWidgets.QLineEdit):
                 value = widget.text().strip()
-            elif widget is self.listWidget_features:
+            elif widget is self.ui.listWidget_features:
                 # comma-separated list
                 features = []
                 for row in range(widget.count()):

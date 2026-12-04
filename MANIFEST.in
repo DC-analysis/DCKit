@@ -1,7 +1,8 @@
 include CHANGELOG
 include LICENSE
 include README.rst
-recursive-include dckit *.png *.ui
+recursive-include dckit *.png
+recursive-include ui *.ui *.sh
 recursive-include tests *.zip *.md *.py *.txt
 prune docs/_build
 

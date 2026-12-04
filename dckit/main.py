@@ -1,6 +1,5 @@
 import hashlib
 import pathlib
-import importlib.resources
 import signal
 import sys
 import traceback
@@ -16,15 +15,18 @@ import imageio
 import imageio_ffmpeg
 import nptdms
 import numpy
-from PyQt6 import uic, QtCore, QtGui, QtWidgets
+from PyQt6 import QtCore, QtGui, QtWidgets
 
 from . import dlg_icheck
 from .dlg_icheck import IntegrityCheckDialog
+from .dlg_join_ui import Ui_Dialog as Ui_DialogJoin
+from .dlg_repack_ui import Ui_Dialog as Ui_DialogRepack
 from . import history
 from . import message_box
 from . import meta_tool
 from . import preferences
 from . import update
+from .main_ui import Ui_MainWindow
 from .wait_cursor import show_wait_cursor, ShowWaitCursor
 from ._version import version
 
@@ -32,10 +34,8 @@ from ._version import version
 class DCKit(QtWidgets.QMainWindow):
     def __init__(self):
         super(DCKit, self).__init__()
-        ref = importlib.resources.files(
-            "dckit") / "main.ui"
-        with importlib.resources.as_file(ref) as path_ui:
-            uic.loadUi(path_ui, self)
+        self.ui = Ui_MainWindow()
+        self.ui.setupUi(self)
 
         self.setWindowTitle(f"DCKit {version}")
         # update check
@@ -54,25 +54,30 @@ class DCKit(QtWidgets.QMainWindow):
         # reload temporary features
         preferences.register_temporary_features()
         # Disable native menubar (e.g. on Mac)
-        self.menubar.setNativeMenuBar(False)
+        self.ui.menubar.setNativeMenuBar(False)
         # signals
-        self.pushButton_integrity.clicked.connect(self.on_task_integrity_all)
-        self.pushButton_compress.clicked.connect(self.on_task_compress)
-        self.pushButton_metadata.clicked.connect(self.on_task_metadata)
-        self.pushButton_split.clicked.connect(self.on_task_split)
-        self.pushButton_tdms2rtdc.clicked.connect(self.on_task_tdms2rtdc)
-        self.pushButton_join.clicked.connect(self.on_task_join)
-        self.tableWidget.itemChanged.connect(self.on_table_text_changed)
-        self.checkBox_repack.clicked.connect(self.on_repack)
+        self.ui.pushButton_integrity.clicked.connect(
+            self.on_task_integrity_all)
+        self.ui.pushButton_compress.clicked.connect(self.on_task_compress)
+        self.ui.pushButton_metadata.clicked.connect(self.on_task_metadata)
+        self.ui.pushButton_split.clicked.connect(self.on_task_split)
+        self.ui.pushButton_tdms2rtdc.clicked.connect(self.on_task_tdms2rtdc)
+        self.ui.pushButton_join.clicked.connect(self.on_task_join)
+        self.ui.tableWidget.itemChanged.connect(self.on_table_text_changed)
+        self.ui.checkBox_repack.clicked.connect(self.on_repack)
         # File menu
-        self.action_add.triggered.connect(self.on_action_add_measurements)
-        self.action_add_folder.triggered.connect(self.on_action_add_folder)
-        self.action_clear.triggered.connect(self.on_action_clear_measurements)
+        self.ui.action_add.triggered.connect(
+            self.on_action_add_measurements)
+        self.ui.action_add_folder.triggered.connect(
+            self.on_action_add_folder)
+        self.ui.action_clear.triggered.connect(
+            self.on_action_clear_measurements)
         # Edit menu
-        self.action_preferences.triggered.connect(self.on_action_preferences)
+        self.ui.action_preferences.triggered.connect(
+            self.on_action_preferences)
         # Help menu
-        self.actionSoftware.triggered.connect(self.on_action_software)
-        self.actionAbout.triggered.connect(self.on_action_about)
+        self.ui.actionSoftware.triggered.connect(self.on_action_software)
+        self.ui.actionAbout.triggered.connect(self.on_action_about)
         #: contains all imported paths (index is DCKit-id)
         self.pathlist = []
         # contains all integrity buttons (keys are DCKit-ids)
@@ -117,8 +122,8 @@ class DCKit(QtWidgets.QMainWindow):
             datas.append(info)
         # populate table widget
         for info in datas:
-            row = self.tableWidget.rowCount()
-            self.tableWidget.insertRow(row)
+            row = self.ui.tableWidget.rowCount()
+            self.ui.tableWidget.insertRow(row)
             for key in info:
                 col, val = info[key]
                 if col is None:
@@ -127,7 +132,7 @@ class DCKit(QtWidgets.QMainWindow):
                     # button
                     btn = QtWidgets.QToolButton(self)
                     btn.setText("run check")
-                    self.tableWidget.setCellWidget(row, col, btn)
+                    self.ui.tableWidget.setCellWidget(row, col, btn)
                     btn.clicked.connect(self.on_integrity_check)
                     self.integrity_buttons[info["DCKit-id"][1]] = btn
                 else:
@@ -149,16 +154,16 @@ class DCKit(QtWidgets.QMainWindow):
                         item.setFlags(QtCore.Qt.ItemFlag.ItemIsEnabled)
                     else:
                         item.setFlags(QtCore.Qt.ItemFlag.ItemIsEnabled)
-                    self.tableWidget.setItem(row, col, item)
+                    self.ui.tableWidget.setItem(row, col, item)
         if datas:
             # set header widths
-            self.tableWidget.setColumnWidth(info["DCKit-id"][0], 10)
-            self.tableWidget.setColumnWidth(info["integrity"][0], 100)
-            self.tableWidget.setColumnWidth(info["path"][0], 180)
-            self.tableWidget.setColumnWidth(info["run index"][0], 80)
-            self.tableWidget.setColumnWidth(info["flow rate"][0], 100)
-            self.tableWidget.setColumnWidth(info["event count"][0], 80)
-            self.tableWidget.setColumnWidth(info["sample"][0], 300)
+            self.ui.tableWidget.setColumnWidth(info["DCKit-id"][0], 10)
+            self.ui.tableWidget.setColumnWidth(info["integrity"][0], 100)
+            self.ui.tableWidget.setColumnWidth(info["path"][0], 180)
+            self.ui.tableWidget.setColumnWidth(info["run index"][0], 80)
+            self.ui.tableWidget.setColumnWidth(info["flow rate"][0], 100)
+            self.ui.tableWidget.setColumnWidth(info["event count"][0], 80)
+            self.ui.tableWidget.setColumnWidth(info["sample"][0], 300)
 
     def dragEnterEvent(self, e):
         """Whether files are accepted"""
@@ -183,7 +188,7 @@ class DCKit(QtWidgets.QMainWindow):
         path = self.get_path(row)
         metadata = IntegrityCheckDialog.metadata_from_path(path)
         # update sample name
-        newname = self.tableWidget.item(row, 3).text()
+        newname = self.ui.tableWidget.item(row, 3).text()
         if "experiment" not in metadata:
             metadata["experiment"] = {}
         metadata["experiment"]["sample"] = newname
@@ -194,7 +199,7 @@ class DCKit(QtWidgets.QMainWindow):
 
         This is necessary, because the user can sort columns
         """
-        path_index = int(self.tableWidget.item(row, 0).text())
+        path_index = int(self.ui.tableWidget.item(row, 0).text())
         path = self.pathlist[path_index]
         return path
 
@@ -281,7 +286,7 @@ class DCKit(QtWidgets.QMainWindow):
     def on_action_clear_measurements(self):
         """Clear the table"""
         for _ in range(len(self.pathlist)):
-            self.tableWidget.removeRow(0)
+            self.ui.tableWidget.removeRow(0)
         self.pathlist.clear()
         self.integrity_buttons.clear()
         # clear lru_cache
@@ -346,32 +351,30 @@ class DCKit(QtWidgets.QMainWindow):
     @QtCore.pyqtSlot()
     def on_repack(self):
         """The checkbox is clicked (no repacking is performed)"""
-        if self.checkBox_repack.isChecked():
+        if self.ui.checkBox_repack.isChecked():
             # ask the user whether he knows what he is doing
             dlg = QtWidgets.QDialog()
-            ref = importlib.resources.files(
-                "dckit") / "dlg_repack.ui"
-            with importlib.resources.as_file(ref) as path_ui:
-                uic.loadUi(path_ui, dlg)
+            ui = Ui_DialogRepack()
+            ui.setupUi(dlg)
 
             ret = dlg.exec()
             if ret == QtWidgets.QDialog.DialogCode.Rejected:
-                self.checkBox_repack.setChecked(False)
-                self.pushButton_metadata.setEnabled(True)
+                self.ui.checkBox_repack.setChecked(False)
+                self.ui.pushButton_metadata.setEnabled(True)
             else:
-                self.pushButton_metadata.setEnabled(False)
+                self.ui.pushButton_metadata.setEnabled(False)
         else:
-            self.pushButton_metadata.setEnabled(True)
+            self.ui.pushButton_metadata.setEnabled(True)
 
     @QtCore.pyqtSlot()
     def on_table_text_changed(self):
         """Reset sample name if set to empty string"""
-        curit = self.tableWidget.currentItem()
+        curit = self.ui.tableWidget.currentItem()
         if curit is not None and curit.text() == "":
-            row = self.tableWidget.currentRow()
+            row = self.ui.tableWidget.currentRow()
             path = self.get_path(row)
             sample = meta_tool.get_sample_name(path)
-            self.tableWidget.item(row, 3).setText(sample)
+            self.ui.tableWidget.item(row, 3).setText(sample)
 
     @QtCore.pyqtSlot()
     def on_task_compress(self):
@@ -384,7 +387,7 @@ class DCKit(QtWidgets.QMainWindow):
         if pout:
             with ShowWaitCursor():
                 pout = pathlib.Path(pout)
-                for row in range(self.tableWidget.rowCount()):
+                for row in range(self.ui.tableWidget.rowCount()):
                     path = self.get_path(row)
                     metadata = self.get_metadata(row)
                     name = metadata["experiment"]["sample"]
@@ -441,15 +444,13 @@ class DCKit(QtWidgets.QMainWindow):
         """Join multiple RT-DC measurements"""
         # show a dialog with sample name
         dlg = QtWidgets.QDialog()
-        ref = importlib.resources.files(
-            "dckit") / "dlg_join.ui"
-        with importlib.resources.as_file(ref) as path_ui:
-            uic.loadUi(path_ui, dlg)
+        ui = Ui_DialogJoin()
+        ui.setupUi(dlg)
 
-        dlg.lineEdit.setText(self.get_metadata(0)["experiment"]["sample"])
+        ui.lineEdit.setText(self.get_metadata(0)["experiment"]["sample"])
         ret = dlg.exec()
         if ret == QtWidgets.QDialog.DialogCode.Accepted:
-            sample = dlg.lineEdit.text()
+            sample = ui.lineEdit.text()
             metadata = {"experiment": {"run index": 1,
                                        "sample": sample}}
             po, _ = QtWidgets.QFileDialog.getSaveFileName(
@@ -459,7 +460,7 @@ class DCKit(QtWidgets.QMainWindow):
                 if not po.suffix == ".rtdc":
                     po = po.parent / (po.name + ".rtdc")
                 pi = []
-                for row in range(self.tableWidget.rowCount()):
+                for row in range(self.ui.tableWidget.rowCount()):
                     pi.append(self.get_path(row))
                 # finally, show the feedback dialog
                 msg = QtWidgets.QMessageBox()
@@ -489,7 +490,7 @@ class DCKit(QtWidgets.QMainWindow):
         invalid = []
         details = []
         with ShowWaitCursor():
-            for row in range(self.tableWidget.rowCount()):
+            for row in range(self.ui.tableWidget.rowCount()):
                 path = self.get_path(row)
                 # check whether we are allowed to do this
                 if path.suffix == ".tdms":
@@ -546,7 +547,7 @@ class DCKit(QtWidgets.QMainWindow):
                     task_dict = {
                         "name": "split every {} events".format(split_events),
                     }
-                    for row in range(self.tableWidget.rowCount()):
+                    for row in range(self.ui.tableWidget.rowCount()):
                         path = self.get_path(row)
                         try:
                             psplit = dclab.cli.split(
@@ -599,7 +600,7 @@ class DCKit(QtWidgets.QMainWindow):
         if pout:
             pout = pathlib.Path(pout)
             with ShowWaitCursor():
-                for row in range(self.tableWidget.rowCount()):
+                for row in range(self.ui.tableWidget.rowCount()):
                     path = self.get_path(row)
                     metadata = self.get_metadata(row)
                     name = metadata["experiment"]["sample"]
@@ -662,7 +663,7 @@ class DCKit(QtWidgets.QMainWindow):
     @show_wait_cursor
     def repack(self, path):
         """repack and strip logs if the checkbox is checked"""
-        if not self.checkBox_repack.isChecked():
+        if not self.ui.checkBox_repack.isChecked():
             return
 
         path = pathlib.Path(path)
