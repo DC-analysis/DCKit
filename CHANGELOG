@@ -1,8 +1,13 @@
 0.18.0
+ - fix: the project URLs (source, tracker, changelog) pointed to the
+   DCscope repository and the documentation URL did not exist
  - setup: migrate to pyproject.toml
  - ref: migrate from PyQt5 to PyQt6 (#30)
  - ref: move .ui files to the `ui` directory and convert them to Python
    files with `ui/run_uic.sh` (pyuic6) instead of loading them at runtime
+ - setup: bump dclab from 0.67.0 to 0.75.0
+ - ci: remove the FFmpeg setup steps for macOS (imageio-ffmpeg ships
+   arm64 binaries; the setup action failed)
 0.17.7
  - fix: invalid properties used in .ui files
  - ref: migrate from pkg_resources to importlib.resources
