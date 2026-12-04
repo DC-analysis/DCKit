@@ -82,7 +82,9 @@ class Preferences(QtWidgets.QDialog):
     def on_feature_rm(self):
         """User removes one or more features"""
         selected = self.ui.listWidget_features.selectedItems()
-        for row in range(self.ui.listWidget_features.count()):
+        # Iterate in reverse, because taking an item shifts the rows
+        # of all subsequent items.
+        for row in reversed(range(self.ui.listWidget_features.count())):
             if self.ui.listWidget_features.item(row) in selected:
                 self.ui.listWidget_features.takeItem(row)
 
@@ -146,7 +148,7 @@ def register_temporary_features():
         for feat in fdata.split(","):
             if feat and not dclab.dfn.feature_exists(feat):
                 scalar = bool(int(settings.value(
-                    f"feature scalar {feat}")))
+                    f"feature scalar {feat}", "0")))
                 feat_temp.register_temporary_feature(feat, is_scalar=scalar)
     # Clear the check_dataset cache otherwise any new feature will be
     # shown as unknown.
