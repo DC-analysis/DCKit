@@ -69,7 +69,7 @@ def test_task_compress_and_repack_strip_issue19(qtbot, monkeypatch):
     mw = DCKit()
     qtbot.addWidget(mw)
     mw.append_paths([path])
-    mw.checkBox_repack.setChecked(True)
+    mw.ui.checkBox_repack.setChecked(True)
     pouts, invalid = mw.on_task_compress()
     assert len(pouts) == 1
     assert len(invalid) == 0
@@ -110,7 +110,7 @@ def test_task_metadata_sample(qtbot, monkeypatch):
     qtbot.addWidget(mw)
     path = retrieve_data("rtdc_data_hdf5_rtfdc.zip")
     mw.append_paths([path])
-    mw.tableWidget.item(0, 3).setText("Peter Pan")
+    mw.ui.tableWidget.item(0, 3).setText("Peter Pan")
     mw.on_task_metadata()
     with dclab.new_dataset(path) as ds:
         assert ds.config["experiment"]["sample"] == "Peter Pan"
@@ -157,7 +157,7 @@ def test_task_tdms2rtdc(qtbot, monkeypatch):
     mw = DCKit()
     qtbot.addWidget(mw)
     mw.append_paths([path])
-    assert mw.tableWidget.rowCount() == 1
+    assert mw.ui.tableWidget.rowCount() == 1
     paths_converted, invalid, errors = mw.on_task_tdms2rtdc()
     assert len(errors) == 0
     assert len(invalid) == 0
@@ -195,7 +195,7 @@ def test_task_tdms2rtdc_bad_online_contour_no_absdiff(qtbot, monkeypatch):
     mw = DCKit()
     qtbot.addWidget(mw)
     mw.append_paths([path])
-    assert mw.tableWidget.rowCount() == 1
+    assert mw.ui.tableWidget.rowCount() == 1
     paths_converted, invalid, errors = mw.on_task_tdms2rtdc()
     assert len(errors) == 0
     assert len(invalid) == 0

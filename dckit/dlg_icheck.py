@@ -4,15 +4,16 @@ import json
 import functools
 import numbers
 
-import importlib.resources
 import warnings
 
 import dclab
 from dclab.features.emodulus.viscosity import KNOWN_MEDIA
 import numpy as np
-from PyQt6 import uic, QtWidgets
+from PyQt6 import QtWidgets
 
 from . import meta_tool
+from .dlg_icheck_ui import Ui_Dialog
+from .dlg_log_ui import Ui_Dialog as Ui_DialogLog
 from .wait_cursor import show_wait_cursor
 
 
@@ -28,10 +29,8 @@ class IntegrityCheckDialog(QtWidgets.QDialog):
 
     def __init__(self, parent, path, *args, **kwargs):
         QtWidgets.QDialog.__init__(self, parent, *args, **kwargs)
-        ref = importlib.resources.files(
-            "dckit") / "dlg_icheck.ui"
-        with importlib.resources.as_file(ref) as path_ui:
-            uic.loadUi(path_ui, self)
+        self.ui = Ui_Dialog()
+        self.ui.setupUi(self)
 
         self.path = path
         #: metadata (remember across instances)
@@ -47,7 +46,7 @@ class IntegrityCheckDialog(QtWidgets.QDialog):
         # check and fill data
         self.populate_ui()
         # signals and slots
-        self.toolButton_global.clicked.connect(self.on_global)
+        self.ui.toolButton_global.clicked.connect(self.on_global)
 
     @classmethod
     def metadata_from_path(cls, path):
@@ -104,9 +103,9 @@ class IntegrityCheckDialog(QtWidgets.QDialog):
                 else:
                     lab.setStyleSheet('color: #7A6500')
                 if cue.category == "metadata missing":
-                    self.gridLayout_missing.addWidget(lab, miss_count, 0)
+                    self.ui.gridLayout_missing.addWidget(lab, miss_count, 0)
                 else:
-                    self.gridLayout_wrong.addWidget(lab, wrong_count, 0)
+                    self.ui.gridLayout_wrong.addWidget(lab, wrong_count, 0)
                 # control
                 if cue.cfg_choices is None:
                     dt = dclab.dfn.get_config_value_type(cue.cfg_section,
@@ -149,10 +148,10 @@ class IntegrityCheckDialog(QtWidgets.QDialog):
                         wid.addItem(item)
                     wid.setCurrentText(self.get_metadata_value(sec, key))
                 if cue.category == "metadata missing":
-                    self.gridLayout_missing.addWidget(wid, miss_count, 1)
+                    self.ui.gridLayout_missing.addWidget(wid, miss_count, 1)
                     miss_count += 1
                 else:
-                    self.gridLayout_wrong.addWidget(wid, wrong_count, 1)
+                    self.ui.gridLayout_wrong.addWidget(wid, wrong_count, 1)
                     wrong_count += 1
                 # remember all widgets for saving metadata later
                 if sec not in self.user_widgets:
@@ -164,9 +163,9 @@ class IntegrityCheckDialog(QtWidgets.QDialog):
                 if key not in self.editables[sec]:
                     self.editables[sec].append(key)
         if not miss_count:
-            self.groupBox_missing.hide()
+            self.ui.groupBox_missing.hide()
         if not wrong_count:
-            self.groupBox_wrong.hide()
+            self.ui.groupBox_wrong.hide()
         # Show complete log
         cues2 = self.check(use_metadata=True, expand_section=False)
         text = ""
@@ -177,16 +176,16 @@ class IntegrityCheckDialog(QtWidgets.QDialog):
             text += f"<div style='color:{colors[cue.level]}'>" \
                     + f"{html.escape(cue.msg)}</div>"
 
-        self.textEdit.setText(text)
+        self.ui.textEdit.setText(text)
 
         # Logs
         logs = meta_tool.get_rtdc_logs(self.path)
         if logs:
             for log in logs:
-                self.comboBox_logs.addItem(log, log)
+                self.ui.comboBox_logs.addItem(log, log)
         else:
-            self.widget_logs.hide()
-        self.comboBox_logs.currentIndexChanged.connect(self.on_logs)
+            self.ui.widget_logs.hide()
+        self.ui.comboBox_logs.currentIndexChanged.connect(self.on_logs)
         # save metadata (updates from defaults/global)
         self.save_current_metadata()
 
@@ -250,20 +249,18 @@ class IntegrityCheckDialog(QtWidgets.QDialog):
         self.default_metadata.update(copy.deepcopy(self.metadata))
 
     def on_logs(self):
-        log = self.comboBox_logs.currentData()
+        log = self.ui.comboBox_logs.currentData()
         if log is None:
             return
         dlg = QtWidgets.QDialog()
+        ui = Ui_DialogLog()
+        ui.setupUi(dlg)
         dlg.setWindowTitle("{}: {}".format(self.path.name, log))
-        ref = importlib.resources.files(
-            "dckit") / "dlg_log.ui"
-        with importlib.resources.as_file(ref) as path_ui:
-            uic.loadUi(path_ui, dlg)
 
-        dlg.label.setText(log)
+        ui.label.setText(log)
         logs = meta_tool.get_rtdc_logs(self.path)
         text = "\n".join(logs[log])
-        dlg.plainTextEdit.setPlainText(text)
+        ui.plainTextEdit.setPlainText(text)
         dlg.exec()
 
     def save_current_metadata(self):

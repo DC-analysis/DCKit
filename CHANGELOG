@@ -1,6 +1,8 @@
 0.18.0
  - setup: migrate to pyproject.toml
  - ref: migrate from PyQt5 to PyQt6 (#30)
+ - ref: move .ui files to the `ui` directory and convert them to Python
+   files with `ui/run_uic.sh` (pyuic6) instead of loading them at runtime
 0.17.7
  - fix: invalid properties used in .ui files
  - ref: migrate from pkg_resources to importlib.resources
