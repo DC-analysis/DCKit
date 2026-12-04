@@ -7,6 +7,10 @@
    the sample name), which is not allowed on Windows; use "_" instead
  - fix: joining without datasets and adding a folder without RT-DC data
    raised an exception instead of showing a message
+ - fix: a failed split removed all files in the output directory whose
+   names started with the input file name (also files of other datasets
+   and existing files); now only temporary files of the split are removed
+ - fix: do not allow splitting into files with zero events
  - setup: migrate to pyproject.toml
  - ref: migrate from PyQt5 to PyQt6 (#30)
  - ref: move .ui files to the `ui` directory and convert them to Python

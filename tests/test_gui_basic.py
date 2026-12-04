@@ -240,3 +240,36 @@ def test_task_join_without_data(qtbot, monkeypatch):
     mw.on_task_join()
     assert len(messages) == 1
     assert messages[0].startswith("Nothing to join")
+
+
+def test_task_split_error_keeps_other_files(qtbot, monkeypatch):
+    """A failed split must only remove its own temporary files"""
+    path = retrieve_data("rtdc_data_hdf5_rtfdc.zip")
+    path_out = path.parent / "split"
+    path_out.mkdir()
+    # files in the output directory that do not belong to the failed split
+    other_files = [path_out / f"{path.stem}_notes.txt",
+                   path_out / f"{path.stem}_cells_0001.rtdc"]
+    for pp in other_files:
+        pp.write_text("user data")
+
+    def split_error(path_in, path_out, **kwargs):
+        (path_out / f"{path_in.stem}_0001.rtdc~").write_text("temporary")
+        raise ValueError("split failed")
+
+    monkeypatch.setattr(main.cli, "split", split_error)
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory",
+                        lambda *args: str(path_out))
+    monkeypatch.setattr(QInputDialog, "getInt",
+                        lambda *args: [3, QMessageBox.StandardButton.Ok])
+    mw = DCKit()
+    qtbot.addWidget(mw)
+    mw.append_paths([path])
+    paths_split, errors = mw.on_task_split()
+    assert not paths_split
+    assert len(errors) == 1
+    for pp in other_files:
+        assert pp.exists()
+    assert not (path_out / f"{path.stem}_0001.rtdc~").exists()
