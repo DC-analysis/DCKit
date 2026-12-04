@@ -336,3 +336,45 @@ def test_online_contour_no_absdiff_remove(qtbot, monkeypatch,
     # 2. Make sure the combobox is set correctly
     wid3 = dlg3.user_widgets["online_contour"]["no absdiff"]
     assert wid3.currentData() == "no selection"
+
+
+def test_online_contour_no_absdiff_false(qtbot, monkeypatch,
+                                         with_online_contour):
+    """Setting a boolean metadata key to False must be possible"""
+    path = retrieve_data("rtdc_data_traces_video.zip")
+    # modify the data to not have the [online_contour]: "no absdiff" keyword
+    p_para = path.parent / "M1_para.ini"
+    ptext = p_para.read_text().split("\n")
+    for ii in range(len(ptext)):
+        if ptext[ii].strip() == "Diff_Method = 1":
+            ptext.pop(ii)
+            break
+    p_para.write_text("\n".join(ptext))
+    path_out = path.with_name("converted")
+    path_out.mkdir()
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda *args: QMessageBox.StandardButton.Ok)
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory",
+                        lambda *args: str(path_out))
+    mw = DCKit()
+    qtbot.addWidget(mw)
+    mw.append_paths([path])
+    # set value to False
+    dlg = IntegrityCheckDialog(mw, path)
+    wid = dlg.user_widgets["online_contour"]["no absdiff"]
+    wid.setCurrentIndex(wid.findData("false"))
+    dlg.done(True)
+
+    # the value is remembered and shown in the combobox
+    dlg2 = IntegrityCheckDialog(mw, path)
+    assert dlg2.get_metadata_value("online_contour", "no absdiff") is False
+    wid2 = dlg2.user_widgets["online_contour"]["no absdiff"]
+    assert wid2.currentData() == "false"
+    dlg2.done(True)
+
+    # the value is written to the converted file
+    paths_converted, _, errors = mw.on_task_tdms2rtdc()
+    assert len(errors) == 0
+    assert len(paths_converted) == 1
+    with dclab.new_dataset(paths_converted[0]) as ds:
+        assert ds.config["online_contour"]["no absdiff"] is False

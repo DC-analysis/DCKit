@@ -20,6 +20,8 @@
  - fix: the chip region of .tdms data without "M?_para.ini" was
    looked up in the parent directory instead of the dataset
  - fix: invalid color for info messages in the integrity check dialog
+ - fix: metadata values "False" and 0 set in the integrity check dialog
+   were discarded (treated like missing values)
  - setup: migrate to pyproject.toml
  - ref: migrate from PyQt5 to PyQt6 (#30)
  - ref: move .ui files to the `ui` directory and convert them to Python
