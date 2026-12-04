@@ -8,11 +8,9 @@ from .preferences_ui import Ui_Dialog
 
 class Preferences(QtWidgets.QDialog):
     """Preferences dialog to interact with QSettings"""
-    instances = {}
-    feature_changed = QtCore.pyqtSignal()
 
     def __init__(self, parent, *args, **kwargs):
-        QtWidgets.QWidget.__init__(self, parent=parent, *args, **kwargs)
+        super().__init__(parent, *args, **kwargs)
         self.ui = Ui_Dialog()
         self.ui.setupUi(self)
 
@@ -33,17 +31,21 @@ class Preferences(QtWidgets.QDialog):
         self.ui.pushButton_add_feature.clicked.connect(self.on_feature_add)
         self.ui.pushButton_remove_features.clicked.connect(self.on_feature_rm)
         # dialog
-        self.btn_apply = self.ui.buttonBox.button(
-            QtWidgets.QDialogButtonBox.StandardButton.Apply)
+        sbtn = QtWidgets.QDialogButtonBox.StandardButton
+        self.btn_apply = self.get_button(sbtn.Apply)
         self.btn_apply.clicked.connect(self.on_settings_apply)
-        self.btn_cancel = self.ui.buttonBox.button(
-            QtWidgets.QDialogButtonBox.StandardButton.Cancel)
-        self.btn_ok = self.ui.buttonBox.button(
-            QtWidgets.QDialogButtonBox.StandardButton.Ok)
+        self.btn_cancel = self.get_button(sbtn.Cancel)
+        self.btn_ok = self.get_button(sbtn.Ok)
         self.btn_ok.clicked.connect(self.on_settings_apply)
-        self.btn_restore = self.ui.buttonBox.button(
-            QtWidgets.QDialogButtonBox.StandardButton.RestoreDefaults)
+        self.btn_restore = self.get_button(sbtn.RestoreDefaults)
         self.btn_restore.clicked.connect(self.on_settings_restore)
+
+    def get_button(self, which):
+        """Return a standard button of the dialog button box"""
+        btn = self.ui.buttonBox.button(which)
+        if btn is None:
+            raise KeyError(f"Dialog button box has no button {which}")
+        return btn
 
     @QtCore.pyqtSlot()
     def on_feature_add(self, feat=None, scalar=None):
@@ -65,7 +67,7 @@ class Preferences(QtWidgets.QDialog):
                     self,
                     "Register as scalar feature?",
                     f"Is '{feat}' a scalar feature (one scalar value per "
-                    + "event as e.g. for deformation)?"
+                    "event as e.g. for deformation)?"
                 )
                 scalar = reply == QtWidgets.QMessageBox.StandardButton.Yes
             feat = feat.strip()
@@ -100,7 +102,7 @@ class Preferences(QtWidgets.QDialog):
                         f"feature scalar {feat}", "0")))
                     self.on_feature_add(feat=feat, scalar=scalar)
             else:
-                raise NotImplementedError("No rule for '{}'".format(key))
+                raise NotImplementedError(f"No rule for '{key}'")
         register_temporary_features()
 
     @QtCore.pyqtSlot()
@@ -123,7 +125,7 @@ class Preferences(QtWidgets.QDialog):
                                            str(int(item.data(101))))
                 value = ",".join(sorted(set(features)))
             else:
-                raise NotImplementedError("No rule for '{}'".format(key))
+                raise NotImplementedError(f"No rule for '{key}'")
             self.settings.setValue(key, value)
 
         # reload UI to give visual feedback

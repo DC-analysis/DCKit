@@ -10,8 +10,9 @@ from PyQt6 import QtCore
 
 
 class UpdateWorker(QtCore.QObject):
-    finished = QtCore.pyqtSignal()
-    data_ready = QtCore.pyqtSignal(dict)
+    # The PyQt6 stubs lack a default value for `arguments`.
+    finished = QtCore.pyqtSignal()  # pyright: ignore[reportCallIssue]
+    data_ready = QtCore.pyqtSignal(dict)  # pyright: ignore[reportCallIssue]
 
     @QtCore.pyqtSlot(str, str)
     def processUpdate(self, version, ghrepo):
@@ -28,7 +29,7 @@ def check_for_update(version, ghrepo):
     obj.finished.connect(thread.quit)
     thread.start()
 
-    QtCore.QMetaObject.invokeMethod(obj, 'processUpdate',
+    QtCore.QMetaObject.invokeMethod(obj, "processUpdate",
                                     QtCore.Qt.ConnectionType.QueuedConnection,
                                     QtCore.Q_ARG(str, version),
                                     QtCore.Q_ARG(str, ghrepo),
@@ -37,12 +38,12 @@ def check_for_update(version, ghrepo):
 
 def check_release(ghrepo="user/repo", version=None, timeout=20):
     """Check GitHub repository for latest release"""
-    url = "https://api.github.com/repos/{}/releases/latest".format(ghrepo)
+    url = f"https://api.github.com/repos/{ghrepo}/releases/latest"
     if "GITHUB_TOKEN" in os.environ:
-        hdr = {'authorization': os.environ["GITHUB_TOKEN"]}
+        hdr = {"authorization": os.environ["GITHUB_TOKEN"]}
     else:
         hdr = {}
-    web = "https://github.com/{}/releases".format(ghrepo)
+    web = f"https://github.com/{ghrepo}/releases"
     errors = None  # error messages (str)
     update = False  # whether an update is available
     binary = None  # download link to binary file

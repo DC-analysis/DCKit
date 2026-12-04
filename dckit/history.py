@@ -32,7 +32,7 @@ def default_json_converter(obj):
         return obj.decode("utf-8")
     else:
         raise TypeError(
-            "Object of type '{}' is not JSON serializable".format(type(obj)))
+            f"Object of type '{type(obj)}' is not JSON serializable")
 
 
 def read_history(path):
