@@ -171,7 +171,7 @@ class IntegrityCheckDialog(QtWidgets.QDialog):
         # Show complete log
         cues2 = self.check(use_metadata=True, expand_section=False)
         text = ""
-        colors = {"info": "k",
+        colors = {"info": "black",
                   "alert": "#7A6500",
                   "violation": "#A50000"}
         for cue in cues2:

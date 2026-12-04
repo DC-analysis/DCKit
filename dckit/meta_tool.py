@@ -67,7 +67,7 @@ def get_chip_region(path):
             camcfg = rt_config.load_from_file(para)
             chip_region = camcfg["general"]["region"].lower()
         else:
-            config = get_rtdc_config(path)
+            config = get_rtdc_config(fname)
             chip_region = config["setup"]["chip region"]
     else:
         raise ValueError("`path` must be an .rtdc or .tdms file!")
