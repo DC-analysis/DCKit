@@ -117,14 +117,18 @@ class IntegrityCheckDialog(QtWidgets.QDialog):
                         wid = QtWidgets.QSpinBox(self)
                         wid.setMinimum(-1337)
                         wid.setMaximum(999999999)
-                        value = self.get_metadata_value(sec, key) or -1337
+                        value = self.get_metadata_value(sec, key)
+                        if value is None:
+                            value = -1337
                         wid.setValue(value)
                     elif dt == numbers.Number:
                         wid = QtWidgets.QDoubleSpinBox(self)
                         wid.setMinimum(-1337)
                         wid.setMaximum(999999999)
                         wid.setDecimals(5)
-                        value = self.get_metadata_value(sec, key) or -1337
+                        value = self.get_metadata_value(sec, key)
+                        if value is None:
+                            value = -1337
                         wid.setValue(value)
                     elif dt == (bool, np.bool_):
                         wid = QtWidgets.QComboBox(self)
@@ -294,7 +298,8 @@ class IntegrityCheckDialog(QtWidgets.QDialog):
                     value = wid.value()
                 else:
                     value = wid.text()
-                if value is not None and value and value != -1337:
+                # Note that `False` and `0` are valid values.
+                if value is not None and value != "" and value != -1337:
                     if sec not in self.metadata:
                         self.metadata[sec] = {}
                     self.metadata[sec][key] = value
