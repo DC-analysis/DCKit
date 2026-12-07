@@ -816,7 +816,7 @@ def get_valid_filename(value):
         elif ch in replace:
             ret += replace[ch]
         else:
-            ret += "?"
+            ret += "_"
 
     ret = ret.strip(".")
     return ret

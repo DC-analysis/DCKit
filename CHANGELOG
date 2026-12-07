@@ -3,6 +3,8 @@
    DCscope repository and the documentation URL did not exist
  - fix: the flow rate of .tdms data without an "M?_para.ini" file could
    not be determined from the file name
+ - fix: output file names contained "?" for invalid characters (e.g. in
+   the sample name), which is not allowed on Windows; use "_" instead
  - setup: migrate to pyproject.toml
  - ref: migrate from PyQt5 to PyQt6 (#30)
  - ref: move .ui files to the `ui` directory and convert them to Python
