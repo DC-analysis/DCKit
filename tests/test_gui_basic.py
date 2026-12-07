@@ -211,3 +211,32 @@ def test_get_valid_filename():
     assert name == "sample_1___cells___x_y____.rtdc"
     for ch in '<>:"/\\|?*':
         assert ch not in name
+
+
+def test_task_add_folder_without_data(qtbot, monkeypatch, tmp_path):
+    """Adding a folder without data shows a message (no exception)"""
+    mw = DCKit()
+    qtbot.addWidget(mw)
+    messages = []
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory",
+                        lambda *args: str(tmp_path))
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda self: messages.append(self.text()))
+    mw.on_action_add_folder()
+    assert len(messages) == 1
+    assert messages[0].startswith("No RT-DC data")
+    assert mw.ui.tableWidget.rowCount() == 0
+
+
+def test_task_join_without_data(qtbot, monkeypatch):
+    """Joining without datasets shows a message (no exception)"""
+    mw = DCKit()
+    qtbot.addWidget(mw)
+    messages = []
+    monkeypatch.setattr(QDialog, "exec",
+                        lambda *args: QDialog.DialogCode.Accepted)
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda self: messages.append(self.text()))
+    mw.on_task_join()
+    assert len(messages) == 1
+    assert messages[0].startswith("Nothing to join")

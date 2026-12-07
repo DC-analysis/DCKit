@@ -227,7 +227,9 @@ class DCKit(QtWidgets.QMainWindow):
         # find RT-DC data
         pathlist = meta_tool.find_data(path)
         if not pathlist:
-            raise ValueError(f"No RT-DC data found in {path}!")
+            message_box.nothing_todo(
+                message=f"No RT-DC data (.rtdc or .tdms) found in {path}!")
+            return
         # add to list
         self.append_paths(pathlist)
 
@@ -457,6 +459,10 @@ class DCKit(QtWidgets.QMainWindow):
     @QtCore.pyqtSlot()
     def on_task_join(self):
         """Join multiple RT-DC measurements"""
+        if not self.ui.tableWidget.rowCount():
+            message_box.nothing_todo(
+                message="Nothing to join! Please add datasets first.")
+            return
         # show a dialog with sample name
         dlg = QtWidgets.QDialog()
         ui = Ui_DialogJoin()
