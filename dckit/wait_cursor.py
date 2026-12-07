@@ -5,7 +5,7 @@ from PyQt6.QtGui import QCursor
 from PyQt6.QtCore import Qt, QEventLoop
 
 
-class ShowWaitCursor(object):
+class ShowWaitCursor:
     def __enter__(self):
         QApplication.setOverrideCursor(QCursor(Qt.CursorShape.WaitCursor))
         # This overloaded function call makes sure that all events,

@@ -40,7 +40,7 @@ def find_data(path):
             name = path.name
         else:
             # assign new "name" for sorting
-            name = "{:09d}_{}".format(idx, path.name)
+            name = f"{idx:09d}_{path.name}"
         return path.with_name(name)
 
     tdmsfiles = fmt_tdms.get_tdms_files(path)
@@ -69,6 +69,8 @@ def get_chip_region(path):
         else:
             config = get_rtdc_config(path)
             chip_region = config["setup"]["chip region"]
+    else:
+        raise ValueError("`path` must be an .rtdc or .tdms file!")
     return chip_region
 
 
@@ -121,15 +123,16 @@ def get_event_count_quick(fname):
         mid = fname.name.split("_")[0]
         # possible data sources
         logf = mdir / (mid + "_log.ini")
+        event_count = None
         if logf.exists():
             # 1. The MX_log.ini file "Events" tag
-            with logf.open(encoding='utf-8') as fd:
+            with logf.open(encoding="utf-8") as fd:
                 logd = fd.readlines()
             for ll in logd:
                 if ll.strip().startswith("Events:"):
                     event_count = int(ll.split(":")[1])
                     break
-        else:
+        if event_count is None:
             # 2. Open the tdms file
             with nptdms.TdmsFile.open(fname) as tdmsfd:
                 event_count = len(tdmsfd["Cell Track"]["time"])
@@ -169,9 +172,8 @@ def get_flow_rate(fname):
             flow_rate = camcfg["general"]["flow rate [ul/s]"]
         else:
             # analyze the filename
-            warnings.warn("{}: trying to manually find flow rate.".
-                          format(fname))
-            flow_rate = float(fname.split("ul_s")[0].split("_")[-1])
+            warnings.warn(f"{fname}: trying to manually find flow rate.")
+            flow_rate = float(name.split("ul_s")[0].split("_")[-1])
     else:
         raise ValueError("`fname` must be an .rtdc or .tdms file!")
 
@@ -203,8 +205,8 @@ def get_rtdc_meta(path):
                         and "Buffer_Medium=CellCarrierB" in lines):
                     config["setup"]["medium"] = "CellCarrier"
                     warnings.warn("Automatically set medium to 'CellCarrier', "
-                                  "because of ID mismatch in '{}' (Shape-In "
-                                  "issue #3).".format(swini),
+                                  f"because of ID mismatch in '{swini}' "
+                                  "(Shape-In issue #3).",
                                   MetadataEditedWarning)
     return config, logs
 
@@ -218,6 +220,8 @@ def get_run_index(fname):
     elif ext == ".tdms":
         name = fname.name
         run_index = int(name.split("_")[0].strip("Mm "))
+    else:
+        raise ValueError("`fname` must be an .rtdc or .tdms file!")
     return run_index
 
 
@@ -229,6 +233,8 @@ def get_sample_name(fname):
             sample = h5.attrs["experiment:sample"]
     elif ext == ".tdms":
         sample = fmt_tdms.get_project_name_from_path(fname)
+    else:
+        raise ValueError("`fname` must be an .rtdc or .tdms file!")
     if isinstance(sample, bytes):
         sample = sample.decode("utf-8")
     return sample
