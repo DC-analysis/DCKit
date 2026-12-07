@@ -11,6 +11,10 @@
    names started with the input file name (also files of other datasets
    and existing files); now only temporary files of the split are removed
  - fix: do not allow splitting into files with zero events
+ - fix: removing several selected features in the preferences removed
+   the wrong features
+ - fix: a feature in "included features" without a "feature scalar"
+   setting raised a TypeError on startup
  - setup: migrate to pyproject.toml
  - ref: migrate from PyQt5 to PyQt6 (#30)
  - ref: move .ui files to the `ui` directory and convert them to Python

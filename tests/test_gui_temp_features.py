@@ -1,3 +1,4 @@
+import dclab
 from dclab.rtdc_dataset.feat_temp import deregister_all
 import h5py
 import numpy as np
@@ -6,7 +7,7 @@ from PyQt6.QtWidgets import QFileDialog, QDialog, QMessageBox
 import pytest
 
 from dckit.main import DCKit
-from dckit.preferences import register_temporary_features
+from dckit.preferences import Preferences, register_temporary_features
 
 from helper_methods import retrieve_data
 
@@ -104,3 +105,30 @@ def test_task_compress_with_non_scalar_feature(qtbot, monkeypatch):
     with h5py.File(paths_cmp[0], "r") as h5:
         assert "hans" in h5["events"]
         assert np.all(data == h5["events/hans"])
+
+
+def test_preferences_remove_multiple_features(qtbot):
+    """Removing several selected features removes exactly those"""
+    mw = DCKit()
+    qtbot.addWidget(mw)
+    dlg = Preferences(mw)
+    qtbot.addWidget(dlg)
+    lw = dlg.ui.listWidget_features
+    lw.clear()
+    for feat in ["peter", "paul", "mary"]:
+        dlg.on_feature_add(feat=feat, scalar=True)
+    for ii in range(lw.count()):
+        if lw.item(ii).data(100) in ["peter", "paul"]:
+            lw.item(ii).setSelected(True)
+    dlg.on_feature_rm()
+    assert [lw.item(ii).data(100) for ii in range(lw.count())] == ["mary"]
+
+
+def test_register_temporary_feature_without_scalar_setting():
+    """A missing "feature scalar" setting means non-scalar"""
+    settings = QtCore.QSettings()
+    settings.setValue("included features", "peter_no_scalar_key")
+    settings.remove("feature scalar peter_no_scalar_key")
+    register_temporary_features()
+    assert dclab.dfn.feature_exists("peter_no_scalar_key")
+    assert not dclab.dfn.scalar_feature_exists("peter_no_scalar_key")
