@@ -555,7 +555,7 @@ class DCKit(QtWidgets.QMainWindow):
     def on_task_split(self):
         split_events, ok_pressed = QtWidgets.QInputDialog.getInt(
             self, "Events per output file", "Limit events to:",
-            10000, 0, 1000000, 5000)
+            10000, 1, 1000000, 5000)
         details = []
         errors = []
         paths_split = []
@@ -581,9 +581,12 @@ class DCKit(QtWidgets.QMainWindow):
                                 verbose=False)
                         except BaseException:
                             errors.append([path, traceback.format_exc()])
-                            # remove erroneous files
-                            for pp in pout.glob(path.stem+"_*"):
-                                pp.unlink()
+                            # Remove temporary files of the failed split.
+                            # dclab only creates the output files after
+                            # all temporary files were written.
+                            for pp in pout.glob(
+                                    f"{path.stem}_[0-9][0-9][0-9][0-9].rtdc~"):
+                                pp.unlink(missing_ok=True)
                         else:
                             for pp in psplit or []:
                                 append_execution_log(pp, task_dict)
