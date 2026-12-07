@@ -15,6 +15,11 @@
    the wrong features
  - fix: a feature in "included features" without a "feature scalar"
    setting raised a TypeError on startup
+ - fix: the update check did not authenticate correctly when the
+   "GITHUB_TOKEN" environment variable was set
+ - fix: the chip region of .tdms data without "M?_para.ini" was
+   looked up in the parent directory instead of the dataset
+ - fix: invalid color for info messages in the integrity check dialog
  - setup: migrate to pyproject.toml
  - ref: migrate from PyQt5 to PyQt6 (#30)
  - ref: move .ui files to the `ui` directory and convert them to Python
@@ -25,6 +30,7 @@
  - ref: lint with ruff and check types with pyright (also in CI)
  - tests: test the main window dialogs, the exception hook, the
    preferences, and the metadata functions for .tdms data
+ - ref: remove unused function `update.check_for_update`
 0.17.7
  - fix: invalid properties used in .ui files
  - ref: migrate from pkg_resources to importlib.resources
