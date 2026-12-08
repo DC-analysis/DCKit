@@ -41,7 +41,7 @@ def test_task_compress(qtbot, monkeypatch):
     mw = DCKit()
     qtbot.addWidget(mw)
     mw.append_paths([path])
-    pouts, invalid, errors = mw.on_task_compress()
+    pouts, invalid, errors = mw.compress_datasets(path_out=path_out)
     assert not errors
     assert len(pouts) == 1
     assert len(invalid) == 0
@@ -72,7 +72,7 @@ def test_task_compress_and_repack_strip_issue19(qtbot, monkeypatch):
     qtbot.addWidget(mw)
     mw.append_paths([path])
     mw.ui.checkBox_repack.setChecked(True)
-    pouts, invalid, errors = mw.on_task_compress()
+    pouts, invalid, errors = mw.compress_datasets(path_out=path_out)
     assert not errors
     assert len(pouts) == 1
     assert len(invalid) == 0
@@ -302,7 +302,7 @@ def test_task_compress_error_continues(qtbot, monkeypatch):
     mw = DCKit()
     qtbot.addWidget(mw)
     mw.append_paths([path, path2])
-    pouts, invalid, errors = mw.on_task_compress()
+    pouts, invalid, errors = mw.compress_datasets(path_out=path_out)
     assert len(pouts) == 1
     assert not invalid
     assert len(errors) == 1
