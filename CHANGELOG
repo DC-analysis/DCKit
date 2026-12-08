@@ -22,6 +22,11 @@
  - fix: invalid color for info messages in the integrity check dialog
  - fix: metadata values "False" and 0 set in the integrity check dialog
    were discarded (treated like missing values)
+ - fix: errors while compressing, joining, updating the metadata, or
+   while writing logs and repacking after splitting or converting were
+   not handled; the remaining files are now processed, the affected
+   files are listed with the error, and partial output files are
+   removed (#31)
  - setup: migrate to pyproject.toml
  - ref: migrate from PyQt5 to PyQt6 (#30)
  - ref: move .ui files to the `ui` directory and convert them to Python

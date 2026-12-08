@@ -398,41 +398,48 @@ class DCKit(QtWidgets.QMainWindow):
         """Compress .rtdc data losslessly"""
         # Open the target directory
         pout = QtWidgets.QFileDialog.getExistingDirectory(self)
+        if not pout:
+            return
+        pout = pathlib.Path(pout)
         details = []
+        errors = []
         invalid = []
         paths_compressed = []
-        if pout:
-            with ShowWaitCursor():
-                pout = pathlib.Path(pout)
-                for row in range(self.ui.tableWidget.rowCount()):
-                    path = self.get_path(row)
+        with ShowWaitCursor():
+            for row in range(self.ui.tableWidget.rowCount()):
+                path = self.get_path(row)
+                if path.suffix != ".rtdc":
+                    # do not do anything with .tdms files
+                    invalid.append(path)
+                    continue
+                prtdc = None
+                existed = False
+                try:
                     metadata = self.get_metadata(row)
                     name = metadata["experiment"]["sample"]
                     prtdc = pout / get_rtdc_output_name(origin_path=path,
                                                         sample_name=name)
-                    if path.suffix == ".rtdc":
-                        task_dict = {
-                            "name": "compress HDF5 data",
-                        }
-                        cli.compress(path_in=path, path_out=prtdc)
-                        append_execution_log(prtdc, task_dict)
-                        task_dict_meta = self.write_metadata(prtdc, metadata)
-                        if task_dict_meta:
-                            append_execution_log(prtdc, task_dict_meta)
-                        # write any warnings to separate log files
-                        extract_warning_logs(prtdc)
-                        # update list for UI
-                        details.append(f"{path} -> {prtdc}")
-                        paths_compressed.append(prtdc)
-                        # repack if checked
-                        # (we still did the compression in case dclab needed
-                        # to fix things)
-                        self.repack(prtdc)
-                    else:
-                        # do not do anything with .rtdc files
-                        invalid.append(path)
-        else:
-            return
+                    existed = prtdc.exists()
+                    cli.compress(path_in=path, path_out=prtdc)
+                    append_execution_log(prtdc,
+                                         {"name": "compress HDF5 data"})
+                    task_dict_meta = self.write_metadata(prtdc, metadata)
+                    if task_dict_meta:
+                        append_execution_log(prtdc, task_dict_meta)
+                    # write any warnings to separate log files
+                    extract_warning_logs(prtdc)
+                    # repack if checked
+                    # (we still did the compression in case dclab needed
+                    # to fix things)
+                    self.repack(prtdc)
+                except Exception:
+                    errors.append([path, traceback.format_exc()])
+                    if prtdc is not None and not existed:
+                        prtdc.unlink(missing_ok=True)
+                else:
+                    # update list for UI
+                    details.append(f"{path} -> {prtdc}")
+                    paths_compressed.append(prtdc)
 
         if invalid:
             message_box.ignored(
@@ -440,14 +447,19 @@ class DCKit(QtWidgets.QMainWindow):
                 details="Affected files are:\n"
                         + "\n\n".join([str(p) for p in invalid]))
 
+        if errors:
+            show_task_errors(
+                message=f"{len(errors)} files could not be compressed!",
+                errors=errors)
+
         # finally, show the feedback dialog
         if len(details):
             message_box.success(
                 message=f"Successfully compressed {len(details)} .rtdc files!",
                 details="\n\n".join(details))
-        elif not invalid:
+        elif not (errors or invalid):
             message_box.nothing_todo()
-        return paths_compressed, invalid
+        return paths_compressed, invalid, errors
 
     @show_wait_cursor
     @QtCore.pyqtSlot()
@@ -470,46 +482,50 @@ class DCKit(QtWidgets.QMainWindow):
 
         ui.lineEdit.setText(self.get_metadata(0)["experiment"]["sample"])
         ret = dlg.exec()
-        if ret == QtWidgets.QDialog.DialogCode.Accepted:
-            sample = ui.lineEdit.text()
-            metadata = {"experiment": {"run index": 1,
-                                       "sample": sample}}
-            po, _ = QtWidgets.QFileDialog.getSaveFileName(
-                self, "Output path", "", "RT-DC files (*.rtdc)")
-            if po:
-                po = pathlib.Path(po)
-                if po.suffix != ".rtdc":
-                    po = po.parent / (po.name + ".rtdc")
-                pi = []
-                for row in range(self.ui.tableWidget.rowCount()):
-                    pi.append(self.get_path(row))
-                # finally, show the feedback dialog
-                msg = QtWidgets.QMessageBox()
-                if pi:
-                    with ShowWaitCursor():
-                        cli.join(path_out=po,
-                                 paths_in=pi,
-                                 metadata=metadata)
-                    # write any warnings to separate log files
-                    extract_warning_logs(po)
-                    # repack if checked
-                    self.repack(po)
-                    # display message
-                    msg.setIcon(QtWidgets.QMessageBox.Icon.Information)
-                    msg.setText(f"Successfully joined {len(pi)} datasets!")
-                    msg.setWindowTitle("Success")
-                    msg.setDetailedText("\n".join([str(pp) for pp in pi]))
-                else:
-                    msg.setIcon(QtWidgets.QMessageBox.Icon.Warning)
-                    msg.setText("Nothing to do!")
-                    msg.setWindowTitle("Warning")
-                msg.exec()
+        if ret != QtWidgets.QDialog.DialogCode.Accepted:
+            return
+        sample = ui.lineEdit.text()
+        metadata = {"experiment": {"run index": 1,
+                                   "sample": sample}}
+        po, _ = QtWidgets.QFileDialog.getSaveFileName(
+            self, "Output path", "", "RT-DC files (*.rtdc)")
+        if not po:
+            return
+        po = pathlib.Path(po)
+        if po.suffix != ".rtdc":
+            po = po.parent / (po.name + ".rtdc")
+        pi = []
+        for row in range(self.ui.tableWidget.rowCount()):
+            pi.append(self.get_path(row))
+        existed = po.exists()
+        try:
+            with ShowWaitCursor():
+                cli.join(path_out=po,
+                         paths_in=pi,
+                         metadata=metadata)
+                # write any warnings to separate log files
+                extract_warning_logs(po)
+                # repack if checked
+                self.repack(po)
+        except Exception:
+            if not existed:
+                po.unlink(missing_ok=True)
+            show_task_errors(
+                message="Joining the datasets failed!",
+                errors=[[po, traceback.format_exc()]])
+            return po, False
+        else:
+            message_box.success(
+                message=f"Successfully joined {len(pi)} datasets!",
+                details="\n".join([str(pp) for pp in pi]))
+            return po, True
 
     @QtCore.pyqtSlot()
     def on_task_metadata(self):
         """Update the metadata including the sample names of the datasets"""
         invalid = []
         details = []
+        errors = []
         with ShowWaitCursor():
             for row in range(self.ui.tableWidget.rowCount()):
                 path = self.get_path(row)
@@ -517,17 +533,22 @@ class DCKit(QtWidgets.QMainWindow):
                 if path.suffix == ".tdms":
                     # not supported for tdms files
                     invalid.append(path)
-                else:
+                    continue
+                try:
                     metadata = self.get_metadata(row)
                     task_dict_meta = self.write_metadata(path, metadata)
                     if task_dict_meta:
                         append_execution_log(path, task_dict_meta)
+                except Exception:
+                    errors.append([path, traceback.format_exc()])
+                else:
+                    if task_dict_meta:
                         # update list for UI
                         details.append(f"{path}: update metadata")
                         # remove item from check cache
                         if path in IntegrityCheckDialog.user_metadata:
                             IntegrityCheckDialog.user_metadata.pop(path)
-                    dlg_icheck.check_dataset.cache_clear()
+                dlg_icheck.check_dataset.cache_clear()
         if invalid:
             # show message regarding .tdms data
             message_box.ignored(
@@ -538,18 +559,25 @@ class DCKit(QtWidgets.QMainWindow):
                 details="Affected files are:\n"
                         + "\n\n".join([str(p) for p in invalid]))
 
+        if errors:
+            show_task_errors(
+                message=f"The metadata of {len(errors)} files could not be "
+                        "updated!",
+                errors=errors)
+
         # finally, show the feedback dialog
         if len(details):
             message_box.success(
                 message=f"Updated the metadata of {len(details)} files!",
                 details="\n\n".join(details))
-        elif not invalid:
+        elif not (invalid or errors):
             message_box.nothing_todo(
                 message="Nothing to update! You did not edit any metadata in "
                         "the 'Sample' column or via the integrity check or "
                         "you are attempting to update .tdms data (which "
                         "is not supported - use 'Convert .tdms to .rtdc' "
                         "instead).")
+        return details, invalid, errors
 
     @QtCore.pyqtSlot()
     def on_task_split(self):
@@ -570,6 +598,7 @@ class DCKit(QtWidgets.QMainWindow):
                     }
                     for row in range(self.ui.tableWidget.rowCount()):
                         path = self.get_path(row)
+                        psplit = []
                         try:
                             psplit = cli.split(
                                 path_in=path,
@@ -578,8 +607,14 @@ class DCKit(QtWidgets.QMainWindow):
                                 skip_initial_empty_image=True,
                                 skip_final_empty_image=True,
                                 ret_out_paths=True,
-                                verbose=False)
-                        except BaseException:
+                                verbose=False) or []
+                            for pp in psplit:
+                                append_execution_log(pp, task_dict)
+                                # write any warnings to separate log files
+                                extract_warning_logs(pp)
+                                # repack if checked
+                                self.repack(pp)
+                        except Exception:
                             errors.append([path, traceback.format_exc()])
                             # Remove temporary files of the failed split.
                             # dclab only creates the output files after
@@ -587,22 +622,18 @@ class DCKit(QtWidgets.QMainWindow):
                             for pp in pout.glob(
                                     f"{path.stem}_[0-9][0-9][0-9][0-9].rtdc~"):
                                 pp.unlink(missing_ok=True)
+                            # Remove output files that were not processed.
+                            for pp in psplit:
+                                pp.unlink(missing_ok=True)
                         else:
-                            for pp in psplit or []:
-                                append_execution_log(pp, task_dict)
-                                # write any warnings to separate log files
-                                extract_warning_logs(pp)
-                                # update list for UI
-                                details.append(f"created {pp}")
-                                # repack if checked
-                                self.repack(pp)
+                            # update list for UI
+                            details += [f"created {pp}" for pp in psplit]
                             paths_split.append(path)
         if errors:
-            # Show an error dialog for the files that could not be converted
-            message_box.error(
-                message="Errors encountered while splitting!",
-                details="Affected files are:\n\n"
-                        + "\n\n".join(["{}:\n{}".format(*e) for e in errors]))
+            # Show an error dialog for the files that could not be split
+            show_task_errors(
+                message=f"{len(errors)} files could not be split!",
+                errors=errors)
 
         # finally, show the feedback dialog
         if len(details):
@@ -626,41 +657,42 @@ class DCKit(QtWidgets.QMainWindow):
             with ShowWaitCursor():
                 for row in range(self.ui.tableWidget.rowCount()):
                     path = self.get_path(row)
-                    metadata = self.get_metadata(row)
-                    name = metadata["experiment"]["sample"]
-                    prtdc = pout / get_rtdc_output_name(origin_path=path,
-                                                        sample_name=name)
-                    if path.suffix == ".tdms":
-                        task_dict = {
-                            "name": "convert .tdms to .rtdc",
-                        }
-                        try:
-                            cli.tdms2rtdc(path_tdms=path,
-                                          path_rtdc=prtdc,
-                                          compute_features=False,
-                                          skip_initial_empty_image=True,
-                                          skip_final_empty_image=True,
-                                          verbose=False)
-                        except BaseException:
-                            errors.append([path, traceback.format_exc()])
-                            if prtdc.exists():
-                                prtdc.unlink()
-                        else:
-                            append_execution_log(prtdc, task_dict)
-                            task_dict_meta = self.write_metadata(prtdc,
-                                                                 metadata)
-                            if task_dict_meta:
-                                append_execution_log(prtdc, task_dict_meta)
-                            # write any warnings to separate log files
-                            extract_warning_logs(prtdc)
-                            # update list for UI
-                            details.append(f"{path} -> {prtdc}")
-                            paths_converted.append(prtdc)
-                            # repack if checked
-                            self.repack(prtdc)
-                    else:
+                    if path.suffix != ".tdms":
                         # do not do anything with .rtdc files
                         invalid.append(path)
+                        continue
+                    prtdc = None
+                    existed = False
+                    try:
+                        metadata = self.get_metadata(row)
+                        name = metadata["experiment"]["sample"]
+                        prtdc = pout / get_rtdc_output_name(
+                            origin_path=path, sample_name=name)
+                        existed = prtdc.exists()
+                        cli.tdms2rtdc(path_tdms=path,
+                                      path_rtdc=prtdc,
+                                      compute_features=False,
+                                      skip_initial_empty_image=True,
+                                      skip_final_empty_image=True,
+                                      verbose=False)
+                        append_execution_log(
+                            prtdc, {"name": "convert .tdms to .rtdc"})
+                        task_dict_meta = self.write_metadata(prtdc,
+                                                             metadata)
+                        if task_dict_meta:
+                            append_execution_log(prtdc, task_dict_meta)
+                        # write any warnings to separate log files
+                        extract_warning_logs(prtdc)
+                        # repack if checked
+                        self.repack(prtdc)
+                    except Exception:
+                        errors.append([path, traceback.format_exc()])
+                        if prtdc is not None and not existed:
+                            prtdc.unlink(missing_ok=True)
+                    else:
+                        # update list for UI
+                        details.append(f"{path} -> {prtdc}")
+                        paths_converted.append(prtdc)
         if invalid:
             # Show an error dialog for the tdms files
             message_box.ignored(
@@ -670,10 +702,9 @@ class DCKit(QtWidgets.QMainWindow):
                         + "\n\n".join([str(p) for p in invalid]))
 
         if errors:
-            message_box.error(
+            show_task_errors(
                 message=f"{len(errors)} files could not be converted!",
-                details="Affected files are:\n\n"
-                        + "\n\n".join(["{}:\n{}".format(*e) for e in errors]))
+                errors=errors)
 
         # finally, show the feedback dialog
         if len(details):
@@ -829,6 +860,22 @@ def get_valid_filename(value):
 
     ret = ret.strip(".")
     return ret
+
+
+def show_task_errors(message, errors):
+    """Show an error dialog for files for which a task failed
+
+    Parameters
+    ----------
+    message: str
+        Message shown in the dialog
+    errors: list of [path, traceback]
+        Affected files and the corresponding error tracebacks
+    """
+    message_box.error(
+        message=message,
+        details="Affected files are:\n\n"
+                + "\n\n".join([f"{path}:\n{tb}" for path, tb in errors]))
 
 
 def sha256(path):
