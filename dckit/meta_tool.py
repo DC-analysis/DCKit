@@ -203,8 +203,9 @@ def get_rtdc_meta(path):
                 lines = [ll.strip() for ll in swini.read_text().split("\n")]
                 if ("Buffer_Medium_ID=0" in lines
                         and "Buffer_Medium=CellCarrierB" in lines):
-                    config["setup"]["medium"] = "CellCarrier"
-                    warnings.warn("Automatically set medium to 'CellCarrier', "
+                    config["setup"]["medium"] = "0.49% MC-PBS"
+                    warnings.warn("Automatically set medium to '0.49% MC-PBS' "
+                                  "(CellCarrier), "
                                   f"because of ID mismatch in '{swini}' "
                                   "(Shape-In issue #3).",
                                   MetadataEditedWarning)

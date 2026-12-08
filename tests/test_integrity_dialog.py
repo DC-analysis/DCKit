@@ -54,7 +54,7 @@ def test_integrity_shapein_issue3(qtbot, monkeypatch):
     # Now edit the medium (create dialog manually)
     with pytest.warns(MetadataEditedWarning):
         dlg = IntegrityCheckDialog(mw, h5path_m)
-    assert dlg.get_metadata_value("setup", "medium") == "CellCarrier"
+    assert dlg.get_metadata_value("setup", "medium") == "0.49% MC-PBS"
     assert "setup" in dlg.user_widgets, "setup section must be there"
     assert "medium" in dlg.user_widgets["setup"], "medium must be there"
     # finish the dialog
@@ -62,11 +62,11 @@ def test_integrity_shapein_issue3(qtbot, monkeypatch):
 
     # 1. Get metadata from dict (just to be sure)
     dlg2 = IntegrityCheckDialog(mw, h5path_m)
-    assert dlg2.get_metadata_value("setup", "medium") == "CellCarrier"
+    assert dlg2.get_metadata_value("setup", "medium") == "0.49% MC-PBS"
 
     # 2. Make sure the combobox is set correctly (just to be sure)
     wid2 = dlg2.user_widgets["setup"]["medium"]
-    assert wid2.currentText() == "CellCarrier"
+    assert wid2.currentText() == "0.49% MC-PBS (CellCarrier)"
 
     # 3. Compress and check (just to be sure)
     paths_compressed, invalid, errors = mw.on_task_compress()
@@ -74,7 +74,7 @@ def test_integrity_shapein_issue3(qtbot, monkeypatch):
     assert len(invalid) == 0
     assert len(paths_compressed) == 1
     with dclab.new_dataset(paths_compressed[0]) as ds:
-        assert ds.config["setup"]["medium"] == "CellCarrier"
+        assert ds.config["setup"]["medium"] == "0.49% MC-PBS"
 
 
 def test_integrity_shapein_issue3_control(qtbot, monkeypatch):
@@ -381,3 +381,27 @@ def test_online_contour_no_absdiff_false(qtbot, monkeypatch,
     assert len(paths_converted) == 1
     with dclab.new_dataset(paths_converted[0]) as ds:
         assert ds.config["online_contour"]["no absdiff"] is False
+
+
+def test_integrity_medium_choices(qtbot, monkeypatch):
+    """Only the media names preferred by dclab are offered (#29)"""
+    path = retrieve_data("rtdc_data_traces_video.zip")
+    mw = DCKit()
+    qtbot.addWidget(mw)
+    mw.append_paths([path])
+    dlg = IntegrityCheckDialog(mw, path)
+    wid = dlg.user_widgets["setup"]["medium"]
+    choices = [wid.itemText(ii) for ii in range(wid.count())]
+    assert choices == ["0.49% MC-PBS (CellCarrier)",
+                       "0.59% MC-PBS (CellCarrierB)",
+                       "0.83% MC-PBS",
+                       "water",
+                       "other"]
+    # selecting an item with a product hint stores the medium name
+    wid.setCurrentIndex(1)
+    dlg.done(True)
+    dlg2 = IntegrityCheckDialog(mw, path)
+    assert dlg2.get_metadata_value("setup", "medium") == "0.59% MC-PBS"
+    wid2 = dlg2.user_widgets["setup"]["medium"]
+    assert wid2.currentText() == "0.59% MC-PBS (CellCarrierB)"
+    dlg2.done(True)
