@@ -31,6 +31,7 @@
    (no aliases) and the product name as a hint, e.g. "0.49% MC-PBS
    (CellCarrier)"; the medium fix for Shape-In issue #3 sets
    "0.49% MC-PBS" instead of "CellCarrier" (#29)
+ - enh: new logo (cog with a wrench) (#27)
  - setup: migrate to pyproject.toml
  - ref: migrate from PyQt5 to PyQt6 (#30)
  - ref: move .ui files to the `ui` directory and convert them to Python
