@@ -72,7 +72,7 @@ class CompressDialog(QtWidgets.QDialog):
             name_components = None
         else:
             text = self.ui.lineEdit_directory.text().strip()
-            path_out = pathlib.Path(text) if text else None
+            path_out = pathlib.Path(text).expanduser() if text else None
             preserve_structure = self.ui.checkBox_structure.isChecked()
             if self.ui.groupBox_name.isChecked():
                 name_components = [
@@ -123,10 +123,24 @@ class CompressDialog(QtWidgets.QDialog):
     @QtCore.pyqtSlot()
     def on_accept(self):
         options = self.get_options()
-        if not options["replace"] and options["path_out"] is None:
-            message_box.nothing_todo(
-                message="Please select an output directory!")
-            return
+        if not options["replace"]:
+            path_out = options["path_out"]
+            if path_out is None:
+                message = "Please select an output directory!"
+            elif not path_out.is_absolute():
+                # A relative path would be relative to the current working
+                # directory of DCKit, which users cannot know.
+                message = (f"The output directory '{path_out}' is not an "
+                           "absolute path! Please select an output "
+                           "directory.")
+            elif path_out.exists() and not path_out.is_dir():
+                message = (f"The output directory '{path_out}' is not a "
+                           "directory! Please select an output directory.")
+            else:
+                message = None
+            if message is not None:
+                message_box.nothing_todo(message=message)
+                return
         self.save_settings()
         self.accept()
 
