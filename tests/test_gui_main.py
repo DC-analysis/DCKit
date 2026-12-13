@@ -1,11 +1,59 @@
 """Tests for the main window (dialogs, table, exception hook)"""
-from PyQt6 import QtWidgets
+import pathlib
+
+from PyQt6 import QtCore, QtGui, QtWidgets
 from PyQt6.QtWidgets import QDialog, QMessageBox
 
 from dckit import main
 from dckit.main import DCKit
 
 from helper_methods import retrieve_data
+
+
+def drop_paths(mw, paths):
+    """Drag and drop paths onto the main window"""
+    mime_data = QtCore.QMimeData()
+    mime_data.setUrls([QtCore.QUrl.fromLocalFile(str(pp)) for pp in paths])
+    pos = QtCore.QPointF(10, 10)
+    action = QtCore.Qt.DropAction.CopyAction
+    button = QtCore.Qt.MouseButton.LeftButton
+    modifier = QtCore.Qt.KeyboardModifier.NoModifier
+    enter = QtGui.QDragEnterEvent(
+        pos.toPoint(), action, mime_data, button, modifier)
+    mw.dragEnterEvent(enter)
+    assert enter.isAccepted()
+    drop = QtGui.QDropEvent(pos, action, mime_data, button, modifier)
+    mw.dropEvent(drop)
+
+
+def test_drop_files_and_folders(qtbot, monkeypatch):
+    """Dropped data files and the data in dropped folders are added"""
+    monkeypatch.setattr(QMessageBox, "exec", lambda self: None)
+    mw = DCKit()
+    qtbot.addWidget(mw)
+    path_rtdc = pathlib.Path(retrieve_data("rtdc_data_hdf5_rtfdc.zip"))
+    path_tdms = pathlib.Path(retrieve_data("rtdc_data_traces_video.zip"))
+    path_other = path_rtdc.with_name("notes.txt")
+    path_other.write_text("not RT-DC data")
+    drop_paths(mw, [path_rtdc, path_other, path_tdms.parent])
+    qtbot.waitUntil(lambda: mw.ui.tableWidget.rowCount() == 2)
+    assert mw.pathlist == [path_rtdc, path_tdms]
+
+
+def test_drop_without_data(qtbot, monkeypatch):
+    """Dropping files without RT-DC data shows a message"""
+    messages = []
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda self: messages.append(self.text()))
+    mw = DCKit()
+    qtbot.addWidget(mw)
+    path_other = pathlib.Path(retrieve_data("rtdc_data_hdf5_rtfdc.zip")
+                              ).with_name("notes.txt")
+    path_other.write_text("not RT-DC data")
+    drop_paths(mw, [path_other])
+    qtbot.waitUntil(lambda: len(messages) == 1)
+    assert messages[0].startswith("No RT-DC data")
+    assert mw.ui.tableWidget.rowCount() == 0
 
 
 def test_excepthook_copy_to_clipboard(qtbot, monkeypatch):

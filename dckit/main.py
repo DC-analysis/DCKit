@@ -89,6 +89,8 @@ class DCKit(QtWidgets.QMainWindow):
         self.ui.actionAbout.triggered.connect(self.on_action_about)
         #: contains all imported paths (index is DCKit-id)
         self.pathlist = []
+        #: URLs of the current drag-and-drop operation
+        self._drag_urls = []
         # contains all integrity buttons (keys are DCKit-ids)
         self.integrity_buttons = {}
         # if "--version" was specified, print the version and exit
@@ -104,6 +106,21 @@ class DCKit(QtWidgets.QMainWindow):
         self.raise_()
         self.activateWindow()
         self.setWindowState(QtCore.Qt.WindowState.WindowActive)
+
+    def add_dropped_paths(self, paths):
+        """Add dropped files and the data in dropped folders to the table"""
+        pathlist = []
+        for pp in paths:
+            if pp.is_dir():
+                pathlist += meta_tool.find_data(pp)
+            elif pp.suffix in [".rtdc", ".tdms"]:
+                pathlist.append(pp)
+        if pathlist:
+            self.append_paths(pathlist)
+        else:
+            message_box.nothing_todo(
+                message="No RT-DC data (.rtdc or .tdms) found in the "
+                        "dropped files or folders!")
 
     @show_wait_cursor
     def append_paths(self, pathlist):
@@ -175,24 +192,31 @@ class DCKit(QtWidgets.QMainWindow):
             self.ui.tableWidget.setColumnWidth(info["event count"][0], 80)
             self.ui.tableWidget.setColumnWidth(info["sample"][0], 300)
 
-    def dragEnterEvent(self, e):
+    @QtCore.pyqtSlot(QtGui.QDragEnterEvent)
+    def dragEnterEvent(self, a0: QtGui.QDragEnterEvent | None):
         """Whether files are accepted"""
-        if e.mimeData().hasUrls():
-            e.accept()
-        else:
-            e.ignore()
+        self._drag_urls = []
+        if a0 is not None:
+            mime_data = a0.mimeData()
+            if mime_data is not None and mime_data.hasUrls():
+                # Store the URLs here, because accessing the mime data
+                # in `dropEvent` caused a segmentation fault on Linux/KDE.
+                self._drag_urls = mime_data.urls()
+                a0.accept()
+            else:
+                a0.ignore()
 
-    def dropEvent(self, e):
-        """Add dropped files to view"""
-        urls = e.mimeData().urls()
-        pathlist = []
-        for ff in urls:
-            pp = pathlib.Path(ff.toLocalFile())
-            if pp.is_dir():
-                pathlist += meta_tool.find_data(pp)
-            elif pp.suffix in [".rtdc", ".tdms"]:
-                pathlist.append(pp)
-        self.append_paths(pathlist)
+    @QtCore.pyqtSlot(QtGui.QDropEvent)
+    def dropEvent(self, a0: QtGui.QDropEvent | None):
+        """Add dropped files and folders to the table"""
+        urls = self._drag_urls
+        self._drag_urls = []
+        paths = [pathlib.Path(url.toLocalFile())
+                 for url in urls if url.isLocalFile()]
+        if paths:
+            # Return from the drop event before searching and loading
+            # the data, so the file manager is not blocked.
+            QtCore.QTimer.singleShot(0, lambda: self.add_dropped_paths(paths))
 
     def get_metadata(self, row):
         path = self.get_path(row)
