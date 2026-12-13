@@ -42,6 +42,12 @@
  - fix: metadata written with "Update metadata" could be replaced by
    the default metadata ("use for all datasets") of the integrity check
    in output files of later tasks
+ - fix: existing files were overwritten without asking (dclab deletes
+   existing output files): compressing, converting, or splitting into a
+   directory that contained a file with the same name, joining into a
+   file name without ".rtdc" suffix, and repacking (which renamed output
+   files to "*_original.rtdc"); now DCKit never overwrites existing
+   files and writes all output files to temporary files first
  - enh: the integrity check only offers the medium names used by dclab
    (no aliases) and the product name as a hint, e.g. "0.49% MC-PBS
    (CellCarrier)"; the medium fix for Shape-In issue #3 sets
