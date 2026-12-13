@@ -4,10 +4,12 @@ import pathlib
 import stat
 
 import dclab
+import h5py
 import pytest
 from PyQt6.QtWidgets import QDialog, QFileDialog, QInputDialog, QMessageBox
 
 from dckit import main
+from dckit.dlg_compress import CompressDialog
 from dckit.main import DCKit
 from dckit.safe_output import (
     OutputExistsError, safe_output_directory, safe_output_file)
@@ -277,3 +279,74 @@ def test_safe_output_directory(tmp_path):
     # nothing was moved and the temporary directory was removed
     assert list_files(tmp_path) == ["b.rtdc"]
     assert (tmp_path / "b.rtdc").read_bytes() == USER_DATA
+
+
+def test_compress_replace_verifies_data(qtbot, messages, monkeypatch):
+    """The original file is not replaced if data are missing"""
+    path = retrieve_data("rtdc_data_hdf5_rtfdc.zip")
+    data_orig = path.read_bytes()
+    compress_orig = main.cli.compress
+
+    def compress_losing_events(path_in, path_out, **kwargs):
+        compress_orig(path_in=path_in, path_out=path_out, **kwargs)
+        # simulate a broken compression (one event less)
+        with h5py.File(path_out, "a") as h5:
+            for feat in list(h5["events"]):
+                if isinstance(h5["events"][feat], h5py.Dataset):
+                    data = h5["events"][feat][:-1]
+                    del h5["events"][feat]
+                    h5["events"][feat] = data
+            h5.attrs["experiment:event count"] -= 1
+
+    monkeypatch.setattr(main.cli, "compress", compress_losing_events)
+    mw = DCKit()
+    qtbot.addWidget(mw)
+    mw.append_paths([path])
+    paths, _, errors = mw.compress_datasets(replace=True)
+    assert not paths
+    assert len(errors) == 1
+    assert "events" in errors[0][1]
+    assert path.read_bytes() == data_orig
+
+
+def test_verify_compressed_data(tmp_path):
+    path = retrieve_data("rtdc_data_hdf5_rtfdc.zip")
+    path_comp = tmp_path / "compressed.rtdc"
+    main.cli.compress(path_in=path, path_out=path_comp)
+    main.verify_compressed_data(path, path_comp)
+    # different feature values
+    with h5py.File(path_comp, "a") as h5:
+        h5["events/deform"][0] += 0.1
+    with pytest.raises(ValueError, match="'deform'"):
+        main.verify_compressed_data(path, path_comp)
+    # missing feature
+    with h5py.File(path_comp, "a") as h5:
+        del h5["events/deform"]
+    with pytest.raises(ValueError, match=r"missing: \['deform'\]"):
+        main.verify_compressed_data(path, path_comp)
+
+
+def test_compress_replace_confirmation_mentions_logs(qtbot, monkeypatch):
+    path = retrieve_data("rtdc_data_hdf5_rtfdc.zip")
+    questions = []
+
+    def question(parent, title, text):
+        questions.append(text)
+        return QMessageBox.StandardButton.No
+
+    monkeypatch.setattr(QMessageBox, "question", question)
+    monkeypatch.setattr(CompressDialog, "exec",
+                        lambda self: QDialog.DialogCode.Accepted)
+    monkeypatch.setattr(CompressDialog, "get_options",
+                        lambda self: {"replace": True,
+                                      "path_out": None,
+                                      "preserve_structure": False,
+                                      "name_components": None})
+    mw = DCKit()
+    qtbot.addWidget(mw)
+    mw.append_paths([path])
+    mw.on_task_compress()
+    assert "logs" not in questions[0]
+    mw.ui.checkBox_repack.setChecked(True)
+    mw.on_task_compress()
+    assert "All logs will be removed" in questions[1]

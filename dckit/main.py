@@ -537,6 +537,12 @@ class DCKit(QtWidgets.QMainWindow):
                         # (we still did the compression in case dclab needed
                         # to fix things)
                         self.repack(prtdc, prog)
+                        if replace:
+                            # make sure that no data are lost
+                            prog.run(verify_compressed_data,
+                                     path_orig=path,
+                                     path_compressed=prtdc,
+                                     step="verifying the compressed file")
                     if replace:
                         # the metadata are now stored in the file
                         IntegrityCheckDialog.user_metadata.pop(path, None)
@@ -606,11 +612,13 @@ class DCKit(QtWidgets.QMainWindow):
         if options["replace"]:
             num = len([row for row in range(self.ui.tableWidget.rowCount())
                        if self.get_path(row).suffix == ".rtdc"])
+            text = (f"The {num} original .rtdc files will be replaced with "
+                    "the compressed files. This cannot be undone.")
+            if self.ui.checkBox_repack.isChecked():
+                text += (" All logs will be removed from the files, "
+                         "because 'repack and strip logs' is checked.")
             reply = QtWidgets.QMessageBox.question(
-                self,
-                "Replace original files?",
-                f"The {num} original .rtdc files will be replaced with the "
-                "compressed files. This cannot be undone. Continue?")
+                self, "Replace original files?", f"{text} Continue?")
             if reply != QtWidgets.QMessageBox.StandardButton.Yes:
                 return
         return self.compress_datasets(**options)
@@ -1102,6 +1110,41 @@ def show_task_errors(message, errors):
 
 def sha256(path):
     return dclab.util.hashfile(path, constructor=hashlib.sha256)
+
+
+def verify_compressed_data(path_orig, path_compressed):
+    """Make sure that a compressed file contains the original data
+
+    The number of events, the names of the innate features, and the
+    values of all innate scalar features must be identical.
+
+    Raises
+    ------
+    ValueError
+        if the data differ
+    """
+    with (dclab.new_dataset(path_orig) as ds_orig,
+          dclab.new_dataset(path_compressed) as ds_comp):
+        if len(ds_orig) != len(ds_comp):
+            raise ValueError(
+                f"The compressed file '{path_compressed}' contains "
+                f"{len(ds_comp)} instead of {len(ds_orig)} events!")
+        feats_orig = set(ds_orig.features_innate)
+        feats_comp = set(ds_comp.features_innate)
+        if feats_orig != feats_comp:
+            raise ValueError(
+                f"The features of the compressed file '{path_compressed}' "
+                "differ from the original features (missing: "
+                f"{sorted(feats_orig - feats_comp)}, additional: "
+                f"{sorted(feats_comp - feats_orig)})!")
+        for feat in sorted(feats_orig):
+            if (dclab.dfn.scalar_feature_exists(feat)
+                    and not numpy.array_equal(ds_orig[feat][:],
+                                              ds_comp[feat][:],
+                                              equal_nan=True)):
+                raise ValueError(
+                    f"The values of the feature '{feat}' in the compressed "
+                    f"file '{path_compressed}' differ from the original!")
 
 
 # Make Ctr+C close the app
