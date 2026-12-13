@@ -224,3 +224,47 @@ def test_compress_dialog_requires_directory(qtbot, monkeypatch):
     dlg.on_accept()
     assert messages == ["Please select an output directory!"]
     assert dlg.result() != QDialog.DialogCode.Accepted
+
+
+@pytest.mark.parametrize("text", ["output", "./output", "../output"])
+def test_compress_dialog_rejects_relative_directory(qtbot, monkeypatch,
+                                                    text):
+    """Relative paths would be relative to the working directory"""
+    messages = []
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda self: messages.append(self.text()))
+    dlg = CompressDialog(None)
+    qtbot.addWidget(dlg)
+    dlg.ui.radioButton_directory.setChecked(True)
+    dlg.ui.lineEdit_directory.setText(text)
+    dlg.on_accept()
+    assert len(messages) == 1
+    assert "is not an absolute path" in messages[0]
+    assert dlg.result() != QDialog.DialogCode.Accepted
+
+
+def test_compress_dialog_rejects_file(qtbot, monkeypatch, tmp_path):
+    messages = []
+    monkeypatch.setattr(QMessageBox, "exec",
+                        lambda self: messages.append(self.text()))
+    path = tmp_path / "file.rtdc"
+    path.write_text("data")
+    dlg = CompressDialog(None)
+    qtbot.addWidget(dlg)
+    dlg.ui.radioButton_directory.setChecked(True)
+    dlg.ui.lineEdit_directory.setText(str(path))
+    dlg.on_accept()
+    assert len(messages) == 1
+    assert "is not a directory" in messages[0]
+    assert dlg.result() != QDialog.DialogCode.Accepted
+    assert path.read_text() == "data"
+
+
+def test_compress_dialog_expands_user(qtbot):
+    dlg = CompressDialog(None)
+    qtbot.addWidget(dlg)
+    dlg.ui.radioButton_directory.setChecked(True)
+    dlg.ui.lineEdit_directory.setText("~/compressed")
+    path_out = dlg.get_options()["path_out"]
+    assert path_out == pathlib.Path.home() / "compressed"
+    assert path_out.is_absolute()
