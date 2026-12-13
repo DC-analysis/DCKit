@@ -11,6 +11,7 @@ import dclab
 from dclab import cli
 from dclab.cli import repack
 from dclab.cli import common
+from dclab.rtdc_dataset.copier import ByteBookKeeper
 
 import h5py
 import hdf5plugin
@@ -30,6 +31,7 @@ from . import history
 from . import message_box
 from . import meta_tool
 from . import preferences
+from .progress import TaskProgress
 from . import update
 from .main_ui import Ui_MainWindow
 from .wait_cursor import show_wait_cursor, ShowWaitCursor
@@ -122,12 +124,18 @@ class DCKit(QtWidgets.QMainWindow):
                 message="No RT-DC data (.rtdc or .tdms) found in the "
                         "dropped files or folders!")
 
-    @show_wait_cursor
     def append_paths(self, pathlist):
         """Append selected paths to table"""
+        with TaskProgress(self, "Loading datasets",
+                          count=len(pathlist)) as prog:
+            datas = self._append_paths(pathlist, prog)
+        return datas
+
+    def _append_paths(self, pathlist, prog):
         datas = []
         # get meta data for all paths
         for path in pathlist:
+            prog.next_item(path)
             try:  # avoid any errors
                 info = {"DCKit-id": (0, len(self.pathlist)),
                         "integrity": (1, None),
@@ -191,6 +199,7 @@ class DCKit(QtWidgets.QMainWindow):
             self.ui.tableWidget.setColumnWidth(info["flow rate"][0], 100)
             self.ui.tableWidget.setColumnWidth(info["event count"][0], 80)
             self.ui.tableWidget.setColumnWidth(info["sample"][0], 300)
+        return datas
 
     @QtCore.pyqtSlot(QtGui.QDragEnterEvent)
     def dragEnterEvent(self, a0: QtGui.QDragEnterEvent | None):
@@ -471,12 +480,14 @@ class DCKit(QtWidgets.QMainWindow):
         else:
             base_dir = None
         paths_used = set()
-        with ShowWaitCursor():
+        with TaskProgress(self, "Compressing .rtdc files",
+                          count=len(paths_rtdc)) as prog:
             for row, path in rows:
                 if path.suffix != ".rtdc":
                     # do not do anything with .tdms files
                     invalid.append(path)
                     continue
+                prog.next_item(path)
                 prtdc = None  # file written by dclab
                 existed = False
                 try:
@@ -494,10 +505,12 @@ class DCKit(QtWidgets.QMainWindow):
                         if name_components is None:
                             fname = path.name
                         else:
-                            fname = get_rtdc_output_name(
+                            fname = prog.run(
+                                get_rtdc_output_name,
                                 origin_path=path,
                                 sample_name=name,
-                                components=name_components)
+                                components=name_components,
+                                step="determining the output file name")
                         pfinal = pdir / fname
                         if pfinal.resolve() in paths_used:
                             raise ValueError(
@@ -514,7 +527,13 @@ class DCKit(QtWidgets.QMainWindow):
                         pdir.mkdir(parents=True, exist_ok=True)
                         prtdc = pfinal
                     existed = prtdc.exists()
-                    cli.compress(path_in=path, path_out=prtdc)
+                    bbk = ByteBookKeeper()
+                    prog.run(cli.compress,
+                             path_in=path,
+                             path_out=prtdc,
+                             byte_book_keeper=bbk,
+                             step="compressing",
+                             progress=bbk.get_progress)
                     append_execution_log(prtdc,
                                          {"name": "compress HDF5 data"})
                     task_dict_meta = self.write_metadata(prtdc, metadata)
@@ -523,7 +542,7 @@ class DCKit(QtWidgets.QMainWindow):
                     # repack if checked
                     # (we still did the compression in case dclab needed
                     # to fix things)
-                    self.repack(prtdc)
+                    self.repack(prtdc, prog)
                     if replace:
                         # replace the original file
                         prtdc.replace(path)
@@ -607,12 +626,14 @@ class DCKit(QtWidgets.QMainWindow):
                 return
         return self.compress_datasets(**options)
 
-    @show_wait_cursor
     @QtCore.pyqtSlot()
     def on_task_integrity_all(self):
-        for did in self.integrity_buttons:
-            btn = self.integrity_buttons[did]
-            self.on_integrity_check(button=btn)
+        with TaskProgress(self, "Running integrity checks",
+                          count=len(self.integrity_buttons)) as prog:
+            for did in self.integrity_buttons:
+                prog.next_item(self.pathlist[did])
+                btn = self.integrity_buttons[did]
+                self.on_integrity_check(button=btn)
 
     @QtCore.pyqtSlot()
     def on_task_join(self):
@@ -645,14 +666,17 @@ class DCKit(QtWidgets.QMainWindow):
             pi.append(self.get_path(row))
         existed = po.exists()
         try:
-            with ShowWaitCursor():
-                cli.join(path_out=po,
+            with TaskProgress(self, "Joining measurements") as prog:
+                prog.next_item(po)
+                prog.run(cli.join,
+                         path_out=po,
                          paths_in=pi,
-                         metadata=metadata)
+                         metadata=metadata,
+                         step=f"joining {len(pi)} measurements")
                 # write any warnings to separate log files
                 extract_warning_logs(po)
                 # repack if checked
-                self.repack(po)
+                self.repack(po, prog)
         except Exception:
             if not existed:
                 po.unlink(missing_ok=True)
@@ -672,9 +696,11 @@ class DCKit(QtWidgets.QMainWindow):
         invalid = []
         details = []
         errors = []
-        with ShowWaitCursor():
-            for row in range(self.ui.tableWidget.rowCount()):
+        num_rows = self.ui.tableWidget.rowCount()
+        with TaskProgress(self, "Updating metadata", count=num_rows) as prog:
+            for row in range(num_rows):
                 path = self.get_path(row)
+                prog.next_item(path)
                 # check whether we are allowed to do this
                 if path.suffix == ".tdms":
                     # not supported for tdms files
@@ -737,16 +763,21 @@ class DCKit(QtWidgets.QMainWindow):
         if ok_pressed:
             pout = QtWidgets.QFileDialog.getExistingDirectory(self)
             if pout:
-                with ShowWaitCursor():
+                num_rows = self.ui.tableWidget.rowCount()
+                with TaskProgress(self, "Splitting measurements",
+                                  count=num_rows) as prog:
                     pout = pathlib.Path(pout)
                     task_dict = {
                         "name": f"split every {split_events} events",
                     }
-                    for row in range(self.ui.tableWidget.rowCount()):
+                    for row in range(num_rows):
                         path = self.get_path(row)
+                        prog.next_item(path)
                         psplit = []
                         try:
-                            psplit = cli.split(
+                            psplit = prog.run(
+                                cli.split,
+                                step="splitting",
                                 path_in=path,
                                 path_out=pout,
                                 split_events=split_events,
@@ -759,7 +790,7 @@ class DCKit(QtWidgets.QMainWindow):
                                 # write any warnings to separate log files
                                 extract_warning_logs(pp)
                                 # repack if checked
-                                self.repack(pp)
+                                self.repack(pp, prog)
                         except Exception:
                             errors.append([path, traceback.format_exc()])
                             # Remove temporary files of the failed split.
@@ -800,13 +831,18 @@ class DCKit(QtWidgets.QMainWindow):
         paths_converted = []
         if pout:
             pout = pathlib.Path(pout)
-            with ShowWaitCursor():
-                for row in range(self.ui.tableWidget.rowCount()):
-                    path = self.get_path(row)
+            rows = [(row, self.get_path(row))
+                    for row in range(self.ui.tableWidget.rowCount())]
+            num_tdms = len([path for _, path in rows
+                            if path.suffix == ".tdms"])
+            with TaskProgress(self, "Converting .tdms to .rtdc",
+                              count=num_tdms) as prog:
+                for row, path in rows:
                     if path.suffix != ".tdms":
                         # do not do anything with .rtdc files
                         invalid.append(path)
                         continue
+                    prog.next_item(path)
                     prtdc = None
                     existed = False
                     try:
@@ -815,12 +851,14 @@ class DCKit(QtWidgets.QMainWindow):
                         prtdc = pout / get_rtdc_output_name(
                             origin_path=path, sample_name=name)
                         existed = prtdc.exists()
-                        cli.tdms2rtdc(path_tdms=path,
-                                      path_rtdc=prtdc,
-                                      compute_features=False,
-                                      skip_initial_empty_image=True,
-                                      skip_final_empty_image=True,
-                                      verbose=False)
+                        prog.run(cli.tdms2rtdc,
+                                 path_tdms=path,
+                                 path_rtdc=prtdc,
+                                 compute_features=False,
+                                 skip_initial_empty_image=True,
+                                 skip_final_empty_image=True,
+                                 verbose=False,
+                                 step="converting")
                         append_execution_log(
                             prtdc, {"name": "convert .tdms to .rtdc"})
                         task_dict_meta = self.write_metadata(prtdc,
@@ -830,7 +868,7 @@ class DCKit(QtWidgets.QMainWindow):
                         # write any warnings to separate log files
                         extract_warning_logs(prtdc)
                         # repack if checked
-                        self.repack(prtdc)
+                        self.repack(prtdc, prog)
                     except Exception:
                         errors.append([path, traceback.format_exc()])
                         if prtdc is not None and not existed:
@@ -862,8 +900,16 @@ class DCKit(QtWidgets.QMainWindow):
         return paths_converted, invalid, errors
 
     @show_wait_cursor
-    def repack(self, path):
-        """repack and strip logs if the checkbox is checked"""
+    def repack(self, path, prog=None):
+        """repack and strip logs if the checkbox is checked
+
+        Parameters
+        ----------
+        path: pathlib.Path
+            Path to the .rtdc file
+        prog: TaskProgress
+            Progress dialog in which the repacking is performed
+        """
         if not self.ui.checkBox_repack.isChecked():
             return
 
@@ -872,7 +918,11 @@ class DCKit(QtWidgets.QMainWindow):
         path_orig = path.with_name(path.stem + "_original.rtdc")
         path.rename(path_orig)
         try:
-            repack(path_in=path_orig, path_out=path, strip_logs=True)
+            if prog is not None:
+                prog.run(repack, path_in=path_orig, path_out=path,
+                         strip_logs=True, step="repacking and stripping logs")
+            else:
+                repack(path_in=path_orig, path_out=path, strip_logs=True)
         except BaseException:
             path_orig.unlink()
             if path.exists():

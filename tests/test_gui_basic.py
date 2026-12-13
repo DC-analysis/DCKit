@@ -286,12 +286,12 @@ def test_task_compress_error_continues(qtbot, monkeypatch):
     path_out.mkdir()
     compress_orig = main.cli.compress
 
-    def compress(path_in, path_out):
+    def compress(path_in, path_out, **kwargs):
         if path_in == path:
             # create a partial output file, then fail
             path_out.write_text("partial")
             raise ValueError("compression failed")
-        return compress_orig(path_in=path_in, path_out=path_out)
+        return compress_orig(path_in=path_in, path_out=path_out, **kwargs)
 
     messages = []
     monkeypatch.setattr(main.cli, "compress", compress)
