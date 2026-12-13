@@ -36,6 +36,9 @@
    removed (#31)
  - fix: dropping files could crash DCKit on Linux/KDE (workaround from
    DCscope); show a message when dropped files contain no RT-DC data
+ - fix: the DCKit history log of a file was deleted if the new history
+   entry could not be written (e.g. when changing "[online_contour]: no
+   absdiff" with "Update metadata")
  - enh: the integrity check only offers the medium names used by dclab
    (no aliases) and the product name as a hint, e.g. "0.49% MC-PBS
    (CellCarrier)"; the medium fix for Shape-In issue #3 sets
