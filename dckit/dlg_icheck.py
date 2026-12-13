@@ -61,10 +61,12 @@ class IntegrityCheckDialog(QtWidgets.QDialog):
         if self.path not in IntegrityCheckDialog.user_metadata:
             IntegrityCheckDialog.user_metadata[self.path] = {}
         self.metadata = IntegrityCheckDialog.user_metadata[self.path]
-        #: missing metadata keys
-        if self.path not in IntegrityCheckDialog.editable_metadata:
-            IntegrityCheckDialog.editable_metadata[self.path] = {}
-        self.editables = IntegrityCheckDialog.editable_metadata[self.path]
+        #: missing metadata keys (determined anew from the file, because
+        #: keys that were missing before may have been written to the
+        #: file in the meantime, and default metadata must not be
+        #: applied to these keys anymore)
+        self.editables = {}
+        IntegrityCheckDialog.editable_metadata[self.path] = self.editables
         #: return state ("unchecked", "passed", "incomplete", "tolerable")
         self.state = "unchecked"
         # check and fill data

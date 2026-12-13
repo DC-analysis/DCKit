@@ -720,7 +720,9 @@ class DCKit(QtWidgets.QMainWindow):
                         # remove item from check cache
                         if path in IntegrityCheckDialog.user_metadata:
                             IntegrityCheckDialog.user_metadata.pop(path)
-                dlg_icheck.check_dataset.cache_clear()
+            # the metadata on disk changed
+            meta_tool.get_rtdc_meta.cache_clear()
+            dlg_icheck.check_dataset.cache_clear()
         if invalid:
             # show message regarding .tdms data
             message_box.ignored(
