@@ -3,6 +3,9 @@
    an output directory (optionally preserving the folder structure)
    with the original or custom file names (date, measurement number,
    flow rate, chip region, sample name, original file name, hash) (#26)
+ - feat: show a progress dialog while loading datasets and running
+   tasks (with the progress of the compression and a busy indicator
+   for other dclab tasks); the window does not freeze anymore
  - fix: the project URLs (source, tracker, changelog) pointed to the
    DCscope repository and the documentation URL did not exist
  - fix: the flow rate of .tdms data without an "M?_para.ini" file could
