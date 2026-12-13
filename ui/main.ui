@@ -126,7 +126,7 @@
           <string>convert .tdms measurements to the .rtdc file format (includes update of metadata and lossless compression)</string>
          </property>
          <property name="text">
-          <string>Convert .tdms to .rtdc</string>
+          <string>Convert .tdms to .rtdc...</string>
          </property>
         </widget>
        </item>
@@ -136,7 +136,7 @@
           <string>compress .rtdc files losslessly to save disk space (includes update of metadata)</string>
          </property>
          <property name="text">
-          <string>Compress .rtdc</string>
+          <string>Compress .rtdc...</string>
          </property>
         </widget>
        </item>
@@ -149,7 +149,7 @@
           <string>join multiple measurements into a single .rtdc file (includes lossless compression)</string>
          </property>
          <property name="text">
-          <string>Join measurements</string>
+          <string>Join measurements...</string>
          </property>
         </widget>
        </item>
@@ -159,7 +159,7 @@
           <string>split a large dataset into multiple smaller .rtdc files (includes lossless compression)</string>
          </property>
          <property name="text">
-          <string>Split measurements</string>
+          <string>Split measurements...</string>
          </property>
         </widget>
        </item>
