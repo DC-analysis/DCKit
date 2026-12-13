@@ -47,7 +47,7 @@ def test_task_compress_with_scalar_feature(qtbot, monkeypatch):
 
     # Without any registered temporary features, the "peter" feature
     # will not be available.
-    paths_cmp, _, errors = mw.on_task_compress()
+    paths_cmp, _, errors = mw.compress_datasets(path_out=path_out)
     assert not errors
 
     with h5py.File(paths_cmp[0], "r") as h5:
@@ -59,7 +59,7 @@ def test_task_compress_with_scalar_feature(qtbot, monkeypatch):
     settings.setValue("feature scalar peter", "1")
     paths_cmp[0].unlink()
     register_temporary_features()
-    mw.on_task_compress()
+    mw.compress_datasets(path_out=path_out)
 
     with h5py.File(paths_cmp[0], "r") as h5:
         assert "peter" in h5["events"]
@@ -90,7 +90,7 @@ def test_task_compress_with_non_scalar_feature(qtbot, monkeypatch):
 
     # Without any registered temporary features, the "hans" feature
     # will not be available.
-    paths_cmp, _, errors = mw.on_task_compress()
+    paths_cmp, _, errors = mw.compress_datasets(path_out=path_out)
     assert not errors
 
     with h5py.File(paths_cmp[0], "r") as h5:
@@ -102,7 +102,7 @@ def test_task_compress_with_non_scalar_feature(qtbot, monkeypatch):
     settings.setValue("feature scalar hans", "0")
     paths_cmp[0].unlink()
     register_temporary_features()
-    mw.on_task_compress()
+    mw.compress_datasets(path_out=path_out)
 
     with h5py.File(paths_cmp[0], "r") as h5:
         assert "hans" in h5["events"]
