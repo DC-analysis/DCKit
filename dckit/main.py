@@ -32,6 +32,8 @@ from . import message_box
 from . import meta_tool
 from . import preferences
 from .progress import TaskProgress
+from .safe_output import (
+    check_output_path, safe_output_directory, safe_output_file)
 from . import update
 from .main_ui import Ui_MainWindow
 from .wait_cursor import show_wait_cursor, ShowWaitCursor
@@ -488,15 +490,11 @@ class DCKit(QtWidgets.QMainWindow):
                     invalid.append(path)
                     continue
                 prog.next_item(path)
-                prtdc = None  # file written by dclab
-                existed = False
                 try:
                     metadata = self.get_metadata(row)
                     name = metadata["experiment"]["sample"]
                     if replace:
                         pfinal = path
-                        prtdc = path.with_name(
-                            f"{path.stem}_dckit_compress_temp.rtdc")
                     else:
                         pdir = path_out
                         if base_dir is not None:
@@ -518,35 +516,28 @@ class DCKit(QtWidgets.QMainWindow):
                                 "unique! Please choose different file name "
                                 "components or preserve the folder "
                                 "structure.")
-                        if pfinal.exists() and pfinal.samefile(path):
-                            raise ValueError(
-                                f"The output file '{pfinal}' is the input "
-                                "file! Please choose a different output "
-                                "directory or file name, or replace the "
-                                "original files.")
+                        check_output_path(pfinal, paths_in=[path])
                         pdir.mkdir(parents=True, exist_ok=True)
-                        prtdc = pfinal
-                    existed = prtdc.exists()
-                    bbk = ByteBookKeeper()
-                    prog.run(cli.compress,
-                             path_in=path,
-                             path_out=prtdc,
-                             byte_book_keeper=bbk,
-                             step="compressing",
-                             progress=bbk.get_progress)
-                    append_execution_log(prtdc,
-                                         {"name": "compress HDF5 data"})
-                    task_dict_meta = self.write_metadata(prtdc, metadata)
-                    if task_dict_meta:
-                        append_execution_log(prtdc, task_dict_meta)
-                    # repack if checked
-                    # (we still did the compression in case dclab needed
-                    # to fix things)
-                    self.repack(prtdc, prog)
+                    # The original file is only replaced (or the output
+                    # file is only created) if everything succeeded.
+                    with safe_output_file(pfinal, overwrite=replace) as prtdc:
+                        bbk = ByteBookKeeper()
+                        prog.run(cli.compress,
+                                 path_in=path,
+                                 path_out=prtdc,
+                                 byte_book_keeper=bbk,
+                                 step="compressing",
+                                 progress=bbk.get_progress)
+                        append_execution_log(prtdc,
+                                             {"name": "compress HDF5 data"})
+                        task_dict_meta = self.write_metadata(prtdc, metadata)
+                        if task_dict_meta:
+                            append_execution_log(prtdc, task_dict_meta)
+                        # repack if checked
+                        # (we still did the compression in case dclab needed
+                        # to fix things)
+                        self.repack(prtdc, prog)
                     if replace:
-                        # replace the original file
-                        prtdc.replace(path)
-                        prtdc = None
                         # the metadata are now stored in the file
                         IntegrityCheckDialog.user_metadata.pop(path, None)
                         meta_tool.get_rtdc_meta.cache_clear()
@@ -555,8 +546,6 @@ class DCKit(QtWidgets.QMainWindow):
                     extract_warning_logs(pfinal)
                 except Exception:
                     errors.append([path, traceback.format_exc()])
-                    if prtdc is not None and not existed:
-                        prtdc.unlink(missing_ok=True)
                 else:
                     paths_used.add(pfinal.resolve())
                     # update list for UI
@@ -659,27 +648,34 @@ class DCKit(QtWidgets.QMainWindow):
         if not po:
             return
         po = pathlib.Path(po)
+        # The file dialog asked the user whether to overwrite an existing
+        # file. If we append the suffix, we must not overwrite anything.
+        overwrite = True
         if po.suffix != ".rtdc":
             po = po.parent / (po.name + ".rtdc")
+            overwrite = False
         pi = []
         for row in range(self.ui.tableWidget.rowCount()):
             pi.append(self.get_path(row))
-        existed = po.exists()
         try:
+            # never overwrite an input file
+            for pp in pi:
+                if po.exists() and po.samefile(pp):
+                    check_output_path(po, paths_in=[pp])
             with TaskProgress(self, "Joining measurements") as prog:
                 prog.next_item(po)
-                prog.run(cli.join,
-                         path_out=po,
-                         paths_in=pi,
-                         metadata=metadata,
-                         step=f"joining {len(pi)} measurements")
+                # An existing file is only replaced if joining succeeded.
+                with safe_output_file(po, overwrite=overwrite) as ptemp:
+                    prog.run(cli.join,
+                             path_out=ptemp,
+                             paths_in=pi,
+                             metadata=metadata,
+                             step=f"joining {len(pi)} measurements")
+                    # repack if checked
+                    self.repack(ptemp, prog)
                 # write any warnings to separate log files
                 extract_warning_logs(po)
-                # repack if checked
-                self.repack(po, prog)
         except Exception:
-            if not existed:
-                po.unlink(missing_ok=True)
             show_task_errors(
                 message="Joining the datasets failed!",
                 errors=[[po, traceback.format_exc()]])
@@ -777,33 +773,31 @@ class DCKit(QtWidgets.QMainWindow):
                         prog.next_item(path)
                         psplit = []
                         try:
-                            psplit = prog.run(
-                                cli.split,
-                                step="splitting",
-                                path_in=path,
-                                path_out=pout,
-                                split_events=split_events,
-                                skip_initial_empty_image=True,
-                                skip_final_empty_image=True,
-                                ret_out_paths=True,
-                                verbose=False) or []
+                            # The files are split into a temporary
+                            # directory and only moved to the output
+                            # directory if everything succeeded and if
+                            # no existing file would be overwritten.
+                            with safe_output_directory(pout) as ptemp:
+                                ptemps = prog.run(
+                                    cli.split,
+                                    step="splitting",
+                                    path_in=path,
+                                    path_out=ptemp,
+                                    split_events=split_events,
+                                    skip_initial_empty_image=True,
+                                    skip_final_empty_image=True,
+                                    ret_out_paths=True,
+                                    verbose=False) or []
+                                for pp in ptemps:
+                                    append_execution_log(pp, task_dict)
+                                    # repack if checked
+                                    self.repack(pp, prog)
+                            psplit = [pout / pp.name for pp in ptemps]
                             for pp in psplit:
-                                append_execution_log(pp, task_dict)
                                 # write any warnings to separate log files
                                 extract_warning_logs(pp)
-                                # repack if checked
-                                self.repack(pp, prog)
                         except Exception:
                             errors.append([path, traceback.format_exc()])
-                            # Remove temporary files of the failed split.
-                            # dclab only creates the output files after
-                            # all temporary files were written.
-                            for pp in pout.glob(
-                                    f"{path.stem}_[0-9][0-9][0-9][0-9].rtdc~"):
-                                pp.unlink(missing_ok=True)
-                            # Remove output files that were not processed.
-                            for pp in psplit:
-                                pp.unlink(missing_ok=True)
                         else:
                             # update list for UI
                             details += [f"created {pp}" for pp in psplit]
@@ -846,35 +840,35 @@ class DCKit(QtWidgets.QMainWindow):
                         continue
                     prog.next_item(path)
                     prtdc = None
-                    existed = False
                     try:
                         metadata = self.get_metadata(row)
                         name = metadata["experiment"]["sample"]
-                        prtdc = pout / get_rtdc_output_name(
-                            origin_path=path, sample_name=name)
-                        existed = prtdc.exists()
-                        prog.run(cli.tdms2rtdc,
-                                 path_tdms=path,
-                                 path_rtdc=prtdc,
-                                 compute_features=False,
-                                 skip_initial_empty_image=True,
-                                 skip_final_empty_image=True,
-                                 verbose=False,
-                                 step="converting")
-                        append_execution_log(
-                            prtdc, {"name": "convert .tdms to .rtdc"})
-                        task_dict_meta = self.write_metadata(prtdc,
-                                                             metadata)
-                        if task_dict_meta:
-                            append_execution_log(prtdc, task_dict_meta)
+                        prtdc = pout / prog.run(
+                            get_rtdc_output_name,
+                            origin_path=path,
+                            sample_name=name,
+                            step="determining the output file name")
+                        with safe_output_file(prtdc) as ptemp:
+                            prog.run(cli.tdms2rtdc,
+                                     path_tdms=path,
+                                     path_rtdc=ptemp,
+                                     compute_features=False,
+                                     skip_initial_empty_image=True,
+                                     skip_final_empty_image=True,
+                                     verbose=False,
+                                     step="converting")
+                            append_execution_log(
+                                ptemp, {"name": "convert .tdms to .rtdc"})
+                            task_dict_meta = self.write_metadata(ptemp,
+                                                                 metadata)
+                            if task_dict_meta:
+                                append_execution_log(ptemp, task_dict_meta)
+                            # repack if checked
+                            self.repack(ptemp, prog)
                         # write any warnings to separate log files
                         extract_warning_logs(prtdc)
-                        # repack if checked
-                        self.repack(prtdc, prog)
                     except Exception:
                         errors.append([path, traceback.format_exc()])
-                        if prtdc is not None and not existed:
-                            prtdc.unlink(missing_ok=True)
                     else:
                         # update list for UI
                         details.append(f"{path} -> {prtdc}")
@@ -916,22 +910,13 @@ class DCKit(QtWidgets.QMainWindow):
             return
 
         path = pathlib.Path(path)
-        # rename the original file
-        path_orig = path.with_name(path.stem + "_original.rtdc")
-        path.rename(path_orig)
-        try:
+        # `path` is only replaced if repacking succeeded
+        with safe_output_file(path, overwrite=True) as path_temp:
             if prog is not None:
-                prog.run(repack, path_in=path_orig, path_out=path,
+                prog.run(repack, path_in=path, path_out=path_temp,
                          strip_logs=True, step="repacking and stripping logs")
             else:
-                repack(path_in=path_orig, path_out=path, strip_logs=True)
-        except BaseException:
-            path_orig.unlink()
-            if path.exists():
-                path.unlink()
-            raise
-        else:
-            path_orig.unlink()
+                repack(path_in=path, path_out=path_temp, strip_logs=True)
 
     @show_wait_cursor
     def write_metadata(self, path, metadata):

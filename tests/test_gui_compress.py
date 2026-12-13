@@ -168,7 +168,7 @@ def test_compress_output_is_input(qtbot):
                                             name_components=None)
     assert not pouts
     assert len(errors) == 1
-    assert "is the input file" in errors[0][1]
+    assert "is an input file" in errors[0][1]
     assert not is_compressed(paths[0])
 
 
