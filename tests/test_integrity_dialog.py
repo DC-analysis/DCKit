@@ -408,3 +408,45 @@ def test_integrity_medium_choices(qtbot, monkeypatch):
     wid2 = dlg2.user_widgets["setup"]["medium"]
     assert wid2.currentText() == "0.59% MC-PBS (CellCarrierB)"
     dlg2.done(True)
+
+
+def test_integrity_default_medium_not_applied_after_update(qtbot,
+                                                           monkeypatch):
+    """A medium saved with "Update metadata" is kept in compressed files
+
+    The global default medium ("use for all datasets") was applied to
+    the medium of a dataset even after the medium of that dataset had
+    been written to the file.
+    """
+    monkeypatch.setattr(QMessageBox, "exec", lambda *args: None)
+    path_a = retrieve_data("rtdc_data_hdf5_rtfdc.zip")
+    path_b = retrieve_data("rtdc_data_hdf5_rtfdc.zip")
+    for pp in [path_a, path_b]:
+        with h5py.File(pp, "a") as h5:
+            h5.attrs["setup:medium"] = "other"
+    mw = DCKit()
+    qtbot.addWidget(mw)
+    mw.append_paths([path_a, path_b])
+    # dataset A: set "water" as the default medium for all datasets
+    dlg = IntegrityCheckDialog(mw, path_a)
+    dlg.user_widgets["setup"]["medium"].setCurrentText("water")
+    dlg.on_global()
+    dlg.done(True)
+    # dataset B: set "0.49% MC-PBS" and write it to the file
+    dlg = IntegrityCheckDialog(mw, path_b)
+    dlg.user_widgets["setup"]["medium"].setCurrentText("0.49% MC-PBS")
+    dlg.done(True)
+    mw.on_task_metadata()
+    with h5py.File(path_b) as h5:
+        assert h5.attrs["setup:medium"] == b"0.49% MC-PBS"
+    # compress
+    path_out = path_b.parent / "compressed"
+    paths, _, errors = mw.compress_datasets(
+        path_out=path_out, name_components=None, preserve_structure=True)
+    assert not errors
+    media = {}
+    for pp in paths:
+        with dclab.new_dataset(pp) as ds:
+            media[pp.parent.name] = ds.config["setup"]["medium"]
+    assert media[path_a.parent.name] == "water"
+    assert media[path_b.parent.name] == "0.49% MC-PBS"
