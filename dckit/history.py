@@ -3,7 +3,7 @@ import numbers
 import pathlib
 
 import dclab
-import h5py
+import numpy as np
 
 
 def append_history(path, hdict):
@@ -26,7 +26,10 @@ def default_json_converter(obj):
     """is a function that should return a serializable version
     of obj or raise TypeError.
     """
-    if isinstance(obj, numbers.Integral):
+    if isinstance(obj, np.generic):
+        # numpy scalars, e.g. `np.bool_` or `np.float32` from HDF5 attributes
+        return obj.item()
+    elif isinstance(obj, numbers.Integral):
         return int(obj)
     elif isinstance(obj, bytes):
         return obj.decode("utf-8")
@@ -69,16 +72,16 @@ def write_history(path, hlist):
         Full history (containing history elements)
     """
     path = pathlib.Path(path)
-    # remove previous log
-    with h5py.File(path, "a") as h5:
-        if "dckit-history" in h5["logs"]:
-            del h5["logs"]["dckit-history"]
-    # dump json log
+    # Serialize the history before touching the file, so that the
+    # previous history is not lost if this fails.
     hlog = json.dumps(hlist,
                       sort_keys=True,
                       indent=2,
                       default=default_json_converter,
                       ).split("\n")
-    # write dump as log
     with dclab.RTDCWriter(path) as hw:
+        # replace the previous log
+        logs = hw.h5file.require_group("logs")
+        if "dckit-history" in logs:
+            del logs["dckit-history"]
         hw.store_log("dckit-history", hlog)

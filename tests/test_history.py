@@ -1,5 +1,7 @@
 """Test hdf5 logs history"""
 import dclab
+import numpy as np
+import pytest
 
 from dckit import history
 
@@ -34,6 +36,30 @@ def test_multiple():
     hlist = history.read_history(h5path)
     assert hlist[0] == newlog
     assert hlist[1] == newlog2
+
+
+def test_numpy_values():
+    """Metadata from HDF5 attributes may be numpy scalars"""
+    h5path = retrieve_data("rtdc_data_hdf5_rtfdc.zip")
+    newlog = {"name": "update metadata",
+              "old": {"online_contour:no absdiff": np.bool_(True),
+                      "setup:flow rate": np.float32(0.5),
+                      "experiment:run index": np.int64(3)}}
+    history.append_history(h5path, hdict=newlog)
+    hlist = history.read_history(h5path)
+    assert hlist[0]["old"] == {"online_contour:no absdiff": True,
+                               "setup:flow rate": 0.5,
+                               "experiment:run index": 3}
+
+
+def test_previous_history_kept_on_error():
+    """The history must not be lost if the new entry cannot be written"""
+    h5path = retrieve_data("rtdc_data_hdf5_rtfdc.zip")
+    newlog = {"peter": "hans"}
+    history.append_history(h5path, hdict=newlog)
+    with pytest.raises(TypeError, match="not JSON serializable"):
+        history.append_history(h5path, hdict={"peter": object()})
+    assert history.read_history(h5path) == [newlog]
 
 
 def test_unicode():
