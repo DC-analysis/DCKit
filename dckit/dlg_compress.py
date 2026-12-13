@@ -8,6 +8,7 @@ from .dlg_compress_ui import Ui_Dialog
 
 
 #: Mapping of file name components to checkbox names in the dialog
+#: (the order is the order of the components in the file names)
 COMPONENT_CHECKBOXES = {
     "date": "checkBox_date",
     "run index": "checkBox_run_index",
@@ -17,6 +18,9 @@ COMPONENT_CHECKBOXES = {
     "file name": "checkBox_file_name",
     "hash": "checkBox_hash",
 }
+
+#: Default components of output file names
+NAME_COMPONENTS_DEFAULT = ["date", "run index", "flow rate", "sample", "hash"]
 
 
 class CompressDialog(QtWidgets.QDialog):
@@ -96,7 +100,7 @@ class CompressDialog(QtWidgets.QDialog):
             bool(int(st.value("compress/custom name", "1"))))
         components = str(st.value(
             "compress/name components",
-            "date,run index,flow rate,sample,hash")).split(",")
+            ",".join(NAME_COMPONENTS_DEFAULT))).split(",")
         for comp, name in COMPONENT_CHECKBOXES.items():
             getattr(self.ui, name).setChecked(comp in components)
 

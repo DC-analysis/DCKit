@@ -21,7 +21,8 @@ import numpy
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from . import dlg_icheck
-from .dlg_compress import CompressDialog
+from .dlg_compress import (
+    COMPONENT_CHECKBOXES, CompressDialog, NAME_COMPONENTS_DEFAULT)
 from .dlg_icheck import IntegrityCheckDialog
 from .dlg_join_ui import Ui_Dialog as Ui_DialogJoin
 from .dlg_repack_ui import Ui_Dialog as Ui_DialogRepack
@@ -36,10 +37,7 @@ from ._version import version
 
 
 #: Components that can be used in output file names (in this order)
-NAME_COMPONENTS = ["date", "run index", "flow rate", "chip region",
-                   "sample", "file name", "hash"]
-#: Default components of output file names
-NAME_COMPONENTS_DEFAULT = ["date", "run index", "flow rate", "sample", "hash"]
+NAME_COMPONENTS = list(COMPONENT_CHECKBOXES)
 
 
 class DCKit(QtWidgets.QMainWindow):
