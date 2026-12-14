@@ -26,10 +26,10 @@ classifiers = [
 ]
 license = "GPL-3.0-or-later"
 dependencies = [
-    "dclab[tdms]>=0.75.0",
+    "dclab[tdms]>=0.75.1",
     "h5py>=3.9.0",
     "imageio[ffmpeg]",
-    "nptdms>=0.27.0",
+    "nptdms>=1.13.0",
     "numpy>=1.21",
     "pyqt6",
 ]
