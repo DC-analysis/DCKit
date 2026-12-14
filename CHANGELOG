@@ -73,6 +73,8 @@
  - ref: remove unused function `update.check_for_update`
  - setup: bump dclab to 0.75.1 and nptdms to 1.13.0 (fixes NumPy 2.5
    deprecation warnings)
+ - build: sign the Windows executable and the Windows installer
+   (Azure Trusted Signing)
 0.17.7
  - fix: invalid properties used in .ui files
  - ref: migrate from pkg_resources to importlib.resources
